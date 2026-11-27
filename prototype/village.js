@@ -1,0 +1,137 @@
+// The village square: walk around, visit buildings, talk to people (voiced by Claude, facts from the game).
+(function () {
+  const W = window.WORLD, RW = 480, RH = 320;
+  let cv, ctx, raf = 0, last = 0, S = null, opts = null, keys = new Set(), unbind = [];
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const circle = (x, y, r, f) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = f; ctx.fill(); };
+  const font = (px, w = 700) => `${w} ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  const touches = (o, q) => o.x + o.r > q[0] && o.x - o.r < q[0] + q[2] && o.y + o.r > q[1] && o.y - o.r < q[1] + q[3];
+  function solids() {
+    const s = W.BUILDINGS.filter((b) => b.id !== "gate").map((b) => [b.x, b.y, b.w, b.h]);
+    s.push([222, 142, 36, 36], [0, -10, RW, 10], [-10, 0, 10, RH], [RW, 0, 10, RH], [0, 300, 214, 30], [266, 300, 214, 30]);
+    return s;
+  }
+  function moveBox(o, dx, dy, rects) {
+    o.x += dx; for (const q of rects) if (touches(o, q)) o.x = dx > 0 ? q[0] - o.r : q[0] + q[2] + o.r;
+    o.y += dy; for (const q of rects) if (touches(o, q)) o.y = dy > 0 ? q[1] - o.r : q[1] + q[3] + o.r;
+  }
+  const targets = () => W.BUILDINGS.map((b) => ({ kind: "building", id: b.id, name: b.name, x: b.door[0], y: b.door[1] })).concat(W.PEOPLE.map((p) => ({ kind: "person", id: p.id, name: p.name, x: p.x, y: p.y })));
+
+  function update(dt) {
+    const p = S.p, k = (c) => keys.has(c);
+    let ix = (k("ArrowRight") || k("KeyD") ? 1 : 0) - (k("ArrowLeft") || k("KeyA") ? 1 : 0), iy = (k("ArrowDown") || k("KeyS") ? 1 : 0) - (k("ArrowUp") || k("KeyW") ? 1 : 0);
+    const l = Math.hypot(ix, iy); if (l) { ix /= l; iy /= l; p.fx = ix; p.fy = iy; }
+    if (S.goal) { const gx = S.goal.x - p.x, gy = S.goal.y - p.y, gd = Math.hypot(gx, gy); if (gd < 20) { const g = S.goal; S.goal = null; visit(g); } else if (!l) { ix = gx / gd; iy = gy / gd; p.fx = ix; p.fy = iy; } }
+    moveBox(p, ix * 95 * dt, iy * 95 * dt, solids());
+    let best = null, bd = 28; for (const t of targets()) { const d = Math.hypot(t.x - p.x, t.y - p.y); if (d < bd) { bd = d; best = t; } }
+    S.near = best;
+  }
+  function draw(t) {
+    ctx.setTransform(cv.width / RW, 0, 0, cv.height / RH, 0, 0);
+    ctx.fillStyle = "#5a5752"; ctx.fillRect(0, 0, RW, RH);
+    ctx.fillStyle = "#635f59"; for (let y = 0; y < 300; y += 10) for (let x = (y / 10) % 2 ? 5 : 0; x < RW; x += 10) ctx.fillRect(x + 1, y + 1, 8, 8);
+    ctx.fillStyle = "#2c6c74"; ctx.fillRect(0, 300, RW, 20);
+    ctx.strokeStyle = "rgba(214,243,239,.4)"; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= RW; x += 6) ctx.lineTo(x, 308 + Math.sin(t / 500 + x / 20) * 2); ctx.stroke();
+    ctx.fillStyle = "#6a4e37"; ctx.fillRect(220, 296, 40, 24);
+    for (const b of W.BUILDINGS) {
+      if (b.id === "gate") { for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? "#efe7d6" : "#c23b4f"; ctx.fillRect(b.x + k * (b.w / 6), b.y, b.w / 6, 6); } ctx.fillStyle = "#ffd23f"; ctx.font = font(10); ctx.textAlign = "center"; ctx.fillText(b.sign, b.x + b.w / 2, b.y + 18); continue; }
+      ctx.fillStyle = b.wall; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = b.roof; ctx.fillRect(b.x, b.y, b.w, 14);
+      ctx.fillStyle = "rgba(255,210,63,.55)"; for (let wx = b.x + 10; wx < b.x + b.w - 14; wx += 22) ctx.fillRect(wx, b.y + 24, 10, 10);
+      ctx.fillStyle = "#efe7d6"; ctx.font = font(10); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(b.sign, b.x + b.w / 2, b.y + 7);
+      const [dx, dy] = b.door, side = dx === b.x || dx === b.x + b.w; ctx.fillStyle = "#1a120c";
+      if (side) ctx.fillRect(dx === b.x ? b.x : b.x + b.w - 4, dy - 9, 4, 18); else ctx.fillRect(dx - 9, b.y + b.h - 4, 18, 4);
+    }
+    circle(240, 160, 18, "#7d7a74"); circle(240, 160, 13, "#3f8f98"); circle(240, 160 + Math.sin(t / 300) * 1.5, 3, "#d6f3ef");
+    for (const [lx, ly] of [[180, 120], [300, 120], [180, 220], [300, 220]]) { circle(lx, ly, 12, "rgba(255,210,63,.12)"); circle(lx, ly, 3, "#ffd23f"); }
+    for (const p of W.PEOPLE) person(p, t);
+    const p = S.p;
+    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 7, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    circle(p.x, p.y, 8, "#2b3242"); circle(p.x, p.y - 3, 4.5, "#efe7d6"); circle(p.x - p.fy * 7, p.y + p.fx * 7, 2.5, "#ffd23f");
+    const g = ctx.createRadialGradient(240, 160, 120, 240, 160, 330); g.addColorStop(0, "rgba(6,9,15,0)"); g.addColorStop(1, "rgba(6,9,15,.45)"); ctx.fillStyle = g; ctx.fillRect(0, 0, RW, RH);
+    const n = S.near || S.hover;
+    if (n) { const label = (S.near ? "E: " : "") + (n.kind === "building" && n.id === "gate" ? "Into the Fair (ends the day)" : n.name); ctx.font = font(12); const w = ctx.measureText(label).width + 12; ctx.fillStyle = "rgba(11,16,24,.85)"; ctx.fillRect(n.x - w / 2, n.y - 30, w, 16); ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, n.x, n.y - 22); }
+  }
+  function person(p, t) {
+    const bob = Math.sin(t / 400 + p.x) * 0.8;
+    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 7, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    circle(p.x, p.y + bob, 8, p.coat); circle(p.x, p.y - 3 + bob, 4.5, p.skin);
+    ctx.fillStyle = p.hair; ctx.fillRect(p.x - 4.5, p.y - 8 + bob, 9, 3);
+    if (p.hat === "hat") { ctx.fillStyle = "#5a2236"; ctx.fillRect(p.x - 7, p.y - 9 + bob, 14, 2.5); }
+    if (p.hat === "cap") { ctx.fillStyle = "#4a4f57"; ctx.fillRect(p.x - 5, p.y - 9 + bob, 10, 3); }
+  }
+
+  function visit(t) { if (!S || S.paused) return; S.paused = true; keys.clear(); opts.onVisit(t); }
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!S.paused) update(dt);
+    draw(now);
+  }
+  function start(o) {
+    opts = o; cv = document.getElementById("town"); ctx = cv.getContext("2d");
+    S = { p: { x: 240, y: 232, r: 8, fx: 0, fy: 1 }, near: null, hover: null, goal: null, paused: false };
+    const on = (tg, ev, fn) => { tg.addEventListener(ev, fn); unbind.push(() => tg.removeEventListener(ev, fn)); };
+    on(window, "keydown", (e) => {
+      if (S.paused || (e.target.closest && e.target.closest("input, textarea, button"))) return;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+      if ((e.code === "KeyE" || e.code === "Enter") && S.near) visit(S.near); else keys.add(e.code);
+    });
+    on(window, "keyup", (e) => keys.delete(e.code)); on(window, "blur", () => keys.clear());
+    const at = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * RW, y = ((e.clientY - r.top) / r.height) * RH;
+      const person = W.PEOPLE.find((p) => Math.hypot(p.x - x, p.y - y) < 14); if (person) return targets().find((t) => t.id === person.id);
+      const b = W.BUILDINGS.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); return b ? targets().find((t) => t.id === b.id) : null; };
+    on(cv, "pointermove", (e) => { S.hover = at(e); cv.style.cursor = S.hover ? "pointer" : "default"; });
+    on(cv, "pointerdown", (e) => { const t = at(e); if (t) S.goal = t; });
+    cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function stop() { cancelAnimationFrame(raf); unbind.forEach((f) => f()); unbind = []; keys.clear(); }
+  function resume() { if (S) { S.paused = false; S.goal = null; S.p.y = Math.min(S.p.y + 10, 286); } }
+
+  // A conversation with one villager. Facts and tips come from the game; Claude only gives them a voice.
+  function talk(host, person, ctx2) {
+    const { meta, sample, faceFn, onClose } = ctx2;
+    const log = (meta.talk[person.id] = meta.talk[person.id] || []);
+    host.innerHTML = "";
+    const wrap = el("div", null, "chat"), face = el("canvas"); faceFn(face, person, "happy");
+    const right = el("div"); right.style.display = "grid"; right.style.gap = "8px"; right.style.minWidth = "0";
+    const who = el("p", null, "who"); who.textContent = person.name; who.append(el("small", person.role));
+    const box = el("div", null, "log"); box.setAttribute("aria-live", "polite");
+    const add = (role, text) => { const b = el("p", text, "say" + (role === "me" ? " me" : "")); box.append(b); box.scrollTop = box.scrollHeight; return b; };
+    log.slice(-6).forEach((m) => add(m.role, m.text));
+    if (!log.length) add("them", { tom: "Pull up a stool, nipper.", marge: "Buying or selling, love?", okafor: "Ah. Good to see you.", vera: "Darling. Come to concede?" }[person.id]);
+    const tip = window.MARKET.tipText(meta.market, person.id), m = meta.market;
+    const prices = Object.keys(m.prices).map((k) => `${window.GAME.ITEMS[k].name} £${m.prices[k]}`).join(", ");
+    const lie = person.id === "vera" && m.tips.vera && !m.tips.vera.honest;
+    const rules = `You are playing ${person.name}, ${person.role}, in a game set in Saltmarsh Bay, an English seaside town in 1979 that lives off strange objects called trippings, dug out of a haunted funfair called the Fair. The player runs a small excavation company called ${meta.company}.
+MANNER: ${person.manner}
+WHAT YOU KNOW: ${person.facts} Today's Gazette headline: ${window.MARKET.byId(m.today).head}. Corn Exchange prices today: ${prices}.
+YOUR TIP: ${tip} ${lie ? "This tip is false. You want the player to believe it. Say it convincingly and never admit it." : "Share it if the player asks about news, tips, prices or tomorrow."}
+Stay in character. Reply in one or two short spoken sentences, under 35 words. No narration, no stage directions, no quotation marks. Do not invent prices, events or facts beyond the above. Never mention being an AI or a game.`;
+    const send = async (q, chipLine) => {
+      log.push({ role: "me", text: q }); add("me", q);
+      const b = add("them", "…"); b.classList.add("wait");
+      let reply = null;
+      if (sample) {
+        try {
+          const turns = [{ role: "user", content: rules }];
+          for (const x of log.slice(-8)) turns.push({ role: x.role === "me" ? "user" : "assistant", content: x.text });
+          const r = await sample(turns, { modelTier: "quick", cache: false, onText: ({ text }) => { b.textContent = text; b.classList.remove("wait"); } });
+          reply = r.text.trim();
+        } catch (_) { reply = null; }
+      }
+      reply = reply || chipLine || { tom: "Can't help you there, nipper.", marge: "Ask me something I can sell, love.", okafor: "I couldn't say.", vera: "Wouldn't you like to know, darling." }[person.id];
+      b.textContent = reply; b.classList.remove("wait"); log.push({ role: "them", text: reply }); if (log.length > 20) log.splice(0, log.length - 20);
+    };
+    const chips = el("div", null, "chips");
+    const chip = (label, line) => { const c = el("button", label, "chip"); c.type = "button"; c.onclick = () => send(label, line); return c; };
+    const lead = { tom: "Between you and me, nipper. ", marge: "Board says it all, love. ", okafor: "Strictly between us. ", vera: "A little bird told me, darling. " }[person.id];
+    chips.append(chip(person.id === "marge" ? "What moved yesterday?" : "Heard anything about tomorrow?", lead + tip), chip("What do you make of Cormorant Salvage?", null));
+    const form = el("form", null, "talk"), inp = el("input"); inp.id = "talk-" + person.id; inp.placeholder = "Say something…"; inp.autocomplete = "off";
+    const go = el("button", "Say", "btn ghost"); go.type = "submit"; form.append(inp, go);
+    form.onsubmit = (e) => { e.preventDefault(); const q = inp.value.trim(); if (q) { inp.value = ""; send(q, null); } };
+    const bye = el("button", "Back to the square", "btn"); bye.type = "button"; bye.onclick = onClose;
+    right.append(who, box, chips, form, bye); wrap.append(face, right); host.append(wrap);
+  }
+
+  window.VILLAGE = { start, stop, resume, talk };
+})();

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Low Tide Holdings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Monoton&display=swap">
+<style>
+/* Layout: one screen at a time. Day = the village square (canvas) with buildings you enter. Night = the dive into the Fair (canvas). One dark look: dusk and neon. */
+:root {
+  --night: #121a26; --panel: #1b2535; --panel2: #232f43; --line: #33415a;
+  --ink: #efe7d6; --dim: #9aa4b8; --neon: #ff5f8f; --bulb: #ffd23f; --sea: #5fd3c6; --danger: #ff5a52; --good: #8fe07a;
+  --paper: #dcd8cc; --paperInk: #1a1916;
+  --f-sign: "Monoton", Impact, system-ui, sans-serif;
+  --f-ui: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--night); color: var(--ink); }
+[hidden] { display: none !important; }
+body { font-family: var(--f-ui); font-size: 17px; line-height: 1.35; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px 24px; }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 10px; }
+.top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.logo { font-family: var(--f-sign); font-weight: 400; font-size: clamp(20px, 4vw, 32px); margin: 0; color: var(--neon); text-shadow: 0 0 8px rgba(255,95,143,.55), 0 0 22px rgba(255,95,143,.3); }
+.where { margin: 0; color: var(--dim); font-size: 18px; }
+.spacer { flex: 1; }
+.purse { margin: 0; font-size: 19px; font-variant-numeric: tabular-nums; }
+.purse b { color: var(--bulb); }
+button { font: 600 17px/1 var(--f-ui); cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--bulb); outline-offset: 2px; }
+.btn { color: var(--night); background: var(--bulb); border: 0; border-radius: 3px; padding: 9px 14px; letter-spacing: .02em; }
+.btn.pink { background: var(--neon); color: #fff; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+.btn.small { padding: 6px 10px; font-size: 15px; }
+.btn[disabled] { opacity: .4; cursor: default; }
+kbd { font: 600 12px var(--f-ui); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; margin-left: 4px; opacity: .8; }
+.dim { color: var(--dim); }
+
+/* Shared HUD bar and canvases */
+.hud { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; }
+.hud .news { flex: 1; min-width: 200px; font-weight: 600; }
+.hud .news small { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; margin-right: 6px; }
+.hearts { color: var(--danger); font-size: 22px; letter-spacing: .08em; }
+.tide { display: grid; gap: 2px; min-width: 160px; flex: 1; }
+.tide small { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+.gauge { height: 10px; background: #0d131c; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.gauge div { height: 100%; width: 0; background: var(--sea); }
+.gauge.warn div { background: var(--danger); }
+.loot b { color: var(--bulb); }
+.stage { position: relative; }
+canvas.view { display: block; width: 100%; max-width: min(100%, calc((100dvh - 210px) * 1.5)); min-width: min(100%, 320px); margin: 0 auto; height: auto; border-radius: 4px; touch-action: none; background: #0b1018; }
+.hint { margin: 0; color: var(--dim); font-size: 15px; }
+.touch { position: absolute; inset: auto 0 0 0; display: none; justify-content: space-between; align-items: flex-end; padding: 10px; pointer-events: none; }
+.touch .pad { width: 110px; height: 110px; border-radius: 50%; background: rgba(239,231,214,.08); border: 2px solid rgba(239,231,214,.25); pointer-events: auto; position: relative; }
+.touch .pad i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(239,231,214,.35); }
+.touch .acts { display: grid; gap: 8px; pointer-events: auto; }
+.touch .acts button { width: 72px; height: 54px; border-radius: 10px; border: 2px solid rgba(239,231,214,.35); background: rgba(27,37,53,.75); color: var(--ink); }
+@media (pointer: coarse) { #dive .touch { display: flex; } .hint { display: none; } }
+
+/* Cards and pop-ups */
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(9,13,20,.8); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); overflow: auto; }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: 4px; padding: 18px; max-width: 560px; width: 100%; display: grid; gap: 12px; }
+.card.wide { max-width: 760px; }
+.card h2 { font-family: var(--f-sign); font-weight: 400; color: var(--neon); margin: 0; font-size: clamp(20px, 4vw, 30px); text-shadow: 0 0 10px rgba(255,95,143,.5); }
+.card p { margin: 0; font-size: 18px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.field { font: 600 19px var(--f-ui); background: #0d131c; color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 8px 10px; width: 100%; }
+.bag { display: grid; gap: 4px; }
+.bagrow { display: flex; gap: 4px; }
+.slot { width: 56px; height: 56px; border-radius: 4px; border: 1px dashed var(--line); background: #0d131c; display: grid; place-items: center; position: relative; padding: 0; color: var(--ink); }
+.slot.full { border-style: solid; }
+.slot.pick { outline: 3px solid var(--bulb); }
+.slot.keep { border-color: var(--sea); }
+.slot canvas { width: 40px; height: 40px; }
+.slot .tag { position: absolute; right: 2px; bottom: 1px; font-size: 11px; color: var(--bulb); }
+.legend { font-size: 15px; color: var(--dim); margin: 0; }
+.upg { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+
+/* The Gazette */
+.gazette { background: var(--paper); color: var(--paperInk); border-radius: 2px; padding: 16px 18px; max-width: 560px; width: 100%; display: grid; gap: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.gazette .mast { display: flex; justify-content: space-between; border-bottom: 3px double var(--paperInk); padding-bottom: 4px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 14px; }
+.gazette h3 { margin: 0; font-weight: 800; font-size: clamp(24px, 5vw, 34px); line-height: 1.05; text-transform: uppercase; text-wrap: balance; }
+.gazette p { margin: 0; font-size: 18px; }
+.gazette .movers { font-size: 15px; border-top: 1px solid rgba(26,25,22,.35); padding-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+.gazette .btn { justify-self: start; }
+
+/* The Corn Exchange */
+.board { display: grid; gap: 6px; }
+.lot { display: grid; grid-template-columns: 32px minmax(0, 1.2fr) 84px 70px minmax(0, 1fr); gap: 8px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; }
+.lot canvas.icon { width: 32px; height: 32px; }
+.lot canvas.spark { width: 84px; height: 26px; }
+.lot .px { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 19px; }
+.lot .up { color: var(--good); font-size: 13px; } .lot .down { color: var(--danger); font-size: 13px; }
+.lot .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.lot .acts button { padding: 5px 8px; font-size: 14px; }
+@media (max-width: 640px) { .lot { grid-template-columns: 28px minmax(0, 1fr) 70px; } .lot canvas.spark { display: none; } .lot .acts { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* Talking to people */
+.chat { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: start; }
+.chat canvas { width: 110px; height: 110px; border-radius: 6px; border: 1px solid var(--line); }
+.log { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.say { margin: 0; font-size: 19px; line-height: 1.3; background: #fbfaf5; color: #161513; border-radius: 14px; border-bottom-left-radius: 3px; padding: 7px 12px; align-self: flex-start; max-width: 95%; }
+.say.me { background: var(--panel2); color: var(--ink); border-bottom-left-radius: 14px; border-bottom-right-radius: 3px; align-self: flex-end; }
+.say.wait { color: #6b6a66; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 16px; }
+form.talk { display: flex; gap: 6px; }
+form.talk input { flex: 1; min-width: 0; font: 400 18px var(--f-ui); background: #0d131c; color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px 10px; }
+@media (max-width: 560px) { .chat { grid-template-columns: 80px minmax(0, 1fr); } .chat canvas { width: 80px; height: 80px; } }
+
+/* Private sale (shop.js) */
+.shop { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.panel h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); font-weight: 600; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ware { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 8px; display: grid; gap: 6px; }
+.ware .nm { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.ware canvas { width: 32px; height: 32px; flex: none; }
+.ware .price { display: flex; gap: 4px; align-items: center; }
+.ware .price input { width: 64px; font: 600 18px var(--f-ui); background: #0d131c; color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 4px 6px; font-variant-numeric: tabular-nums; }
+.ware .price button { width: 30px; height: 30px; padding: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; }
+.ware .memo { font-size: 13px; color: var(--dim); min-height: 1.2em; }
+.ware.sold { opacity: .45; }
+.counter { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: start; }
+.face { width: 120px; height: 120px; border-radius: 6px; background: #0d131c; border: 1px solid var(--line); }
+.who { margin: 0; font-weight: 700; font-size: 20px; }
+.who small { display: block; font-weight: 400; color: var(--dim); font-size: 15px; }
+#shop .say { font-size: 20px; }
+.offer { font-size: 18px; }
+.offer b { color: var(--bulb); font-variant-numeric: tabular-nums; }
+.ledger { font-size: 15px; display: grid; gap: 4px; max-height: 220px; overflow: auto; }
+.ledger div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.mood-delighted { color: var(--good); } .mood-happy { color: var(--sea); } .mood-hesitant { color: var(--bulb); } .mood-angry { color: var(--danger); }
+@media (max-width: 760px) { .shop { grid-template-columns: minmax(0, 1fr); } .counter { grid-template-columns: 90px minmax(0, 1fr); } .face { width: 90px; height: 90px; } }
+</style>
+<style>body { margin: 0; }</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1 class="logo">LOW TIDE HOLDINGS</h1>
+    <p class="where" id="where">Saltmarsh Bay, 1979</p>
+    <span class="spacer"></span>
+    <p class="purse">£<b id="money">0</b> &nbsp;·&nbsp; day <b id="day">1</b></p>
+  </header>
+
+  <section id="village" hidden>
+    <div class="hud"><p class="news" id="newsLine"><small>Gazette</small><span></span></p><span class="loot">Warehouse <b id="stockCount">0</b></span></div>
+    <div class="stage"><canvas id="town" class="view" width="960" height="640" aria-label="Saltmarsh Bay village square. Click a building or a person to visit them."></canvas></div>
+    <p class="hint">Walk with WASD or arrows and press E at a door or a person, or just click them. The pier gate at the bottom leads into the Fair and ends the day.</p>
+  </section>
+
+  <section id="dive" hidden>
+    <div class="hud">
+      <span class="hearts" id="hearts" aria-label="Health"></span>
+      <div class="tide"><small>Tide · <span id="tideNote">rising</span></small><div class="gauge" id="gauge"><div id="tideBar"></div></div></div>
+      <span class="loot">Bag <b id="bagCount">0</b></span>
+      <button class="btn ghost" id="bagBtn" type="button">Bag <kbd>Tab</kbd></button>
+      <button class="btn ghost" id="outBtn" type="button">Signal the lifeboat <kbd>Q</kbd></button>
+    </div>
+    <div class="stage">
+      <canvas id="cv" class="view" width="960" height="640" aria-label="The Fair at night, seen from above"></canvas>
+      <div class="touch" id="touch"><div class="pad" id="pad"><i id="knob"></i></div><div class="acts"><button type="button" id="tSwing">Swing</button><button type="button" id="tDash">Dash</button></div></div>
+    </div>
+    <p class="hint">Move: WASD or arrows · Swing: J or click · Dash: Space · Bag: Tab · Walk back out through the gate, or signal the lifeboat for £15.</p>
+  </section>
+
+  <section id="shop" hidden></section>
+</div>
+<div class="modal" id="modal" hidden></div>
+
+<script src="data.js"></script>
+<script src="world.js"></script>
+<script src="dive.js"></script>
+<script src="divedraw.js"></script>
+<script src="shop.js"></script>
+<script src="market.js"></script>
+<script src="village.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

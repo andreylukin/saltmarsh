@@ -1,0 +1,12 @@
+{
+  "name": "low-tide-holdings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Run an excavation company in a haunted seaside funfair.",
+  "scripts": {
+    "smoke": "node tests/smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
