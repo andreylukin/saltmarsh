@@ -8,9 +8,9 @@ export function createFairPropVisual(prop) {
   const box = new THREE.BoxGeometry(1, 1, 1);
   const cylinder = new THREE.CylinderGeometry(1, 1, 1, 10);
   const materials = [];
-  const mat = (color) => { const m = new THREE.MeshToonMaterial({ color }); materials.push(m); return m; };
-  const wood = mat(0x795439), dark = mat(0x473a34), light = mat(0xb48959);
-  const pink = mat(0xd36c80), cream = mat(0xf2dcba), brass = mat(0xe1b85e);
+  const mat = (color, roughness = 0.9, metalness = 0) => { const m = new THREE.MeshStandardMaterial({ color, roughness, metalness }); materials.push(m); return m; };
+  const wood = mat(0x67503e), dark = mat(0x34342f), light = mat(0x907d67);
+  const fadedPaint = mat(0x59665d), canvas = mat(0xa29580), brass = mat(0x8d7950, 0.7, 0.65);
   const add = (geometry, material, x, y, z, w, h, d, parent = group) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z); mesh.scale.set(w, h, d); parent.add(mesh); return mesh;
@@ -25,7 +25,11 @@ export function createFairPropVisual(prop) {
     for (const x of [-w / 2 + 2, w / 2 - 2]) for (const z of [-d / 2 + 2, d / 2 - 2]) {
       add(box, dark, x, 25, z, 2, 20, 2);
     }
-    for (let i = 0; i < 6; i++) add(box, i % 2 ? cream : pink, -w / 2 + (i + 0.5) * w / 6, 36, 0, w / 6, 3, d);
+    // Faded canvas and painted timber keep the midway recognizable without
+    // the bright confectionery palette of the original placeholder.
+    for (let i = 0; i < 6; i++) add(box, i % 2 ? canvas : fadedPaint, -w / 2 + (i + 0.5) * w / 6, 36, 0, w / 6, 2, d);
+    add(box, dark, 0, 5, d / 2 + 0.35, w * 0.9, 1, 0.5);
+    add(box, dark, 0, 10, d / 2 + 0.35, w * 0.9, 1, 0.5);
   } else if (type === "barrel") {
     add(cylinder, wood, 0, 8, 0, w * 0.48, 16, d * 0.48);
     for (const y of [3, 13]) add(cylinder, dark, 0, y, 0, w * 0.5, 1.5, d * 0.5);
@@ -42,7 +46,8 @@ export function createFairPropVisual(prop) {
     add(box, wood, 0, 6, 0, w, 12, d);
     for (const x of [-w * 0.3, w * 0.3]) add(box, brass, x, 6, d / 2 + 0.1, 2, 12, 0.5);
     lid = new THREE.Group(); lid.position.set(0, 12, -d / 2); group.add(lid);
-    add(box, pink, 0, 2, d / 2, w, 4, d, lid);
+    add(box, wood, 0, 2, d / 2, w, 4, d, lid);
+    for (const x of [-w * 0.3, w * 0.3]) add(box, brass, x, 4.25, d / 2, 2, 0.5, d * 0.95, lid);
     add(box, brass, 0, 1, d + 0.2, 4, 4, 0.6, lid);
   }
   const update = (state) => { if (lid) lid.rotation.x = state.opened ? -1.2 : 0; };

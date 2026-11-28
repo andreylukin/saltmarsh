@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { chromium } from "playwright";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
 await server.listen();
@@ -23,7 +26,8 @@ try {
   await page.waitForTimeout(200);
   const stage = await page.locator("#dive .stage").boundingBox();
   assert.ok(stage.width >= 1190 && stage.height >= 650, "dive fills the viewport");
-  await page.locator("#dive").screenshot({ path: "art/lookdev/benchmark-v1.png" });
+  const output = await mkdtemp(join(tmpdir(), "saltmarsh-lookdev-"));
+  await page.locator("#dive").screenshot({ path: join(output, "benchmark.png") });
   assert.deepEqual(errors, []);
   console.log("lookdev assets loaded in the 3D dive: ok");
 } finally { await browser.close(); await server.close(); }

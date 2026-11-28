@@ -9,7 +9,7 @@ export function dressSalvager(model) {
   model.traverse((object) => {
     if (object.name === "Knife" || object.name === "Knife_Offhand") object.visible = false;
     if (object.isMesh && object.material) {
-      const tint = (material) => { const copy = material.clone(); copy.color.multiply(new THREE.Color(0x8d9981)); return copy; };
+      const tint = (material) => { const copy = material.clone(); copy.color.multiply(new THREE.Color(0xa58c73)); return copy; };
       object.material = Array.isArray(object.material) ? object.material.map(tint) : tint(object.material);
     }
   });
@@ -37,6 +37,13 @@ export function createLookdev(scene) {
   const metal = new THREE.MeshStandardMaterial({ color: 0x524639, roughness: 0.75, metalness: 0.55 });
   const bulbMaterial = new THREE.MeshStandardMaterial({ color: 0xe9c184, emissive: 0xffa847, emissiveIntensity: 2 });
   const bulbGeometry = new THREE.SphereGeometry(1.6, 8, 6);
+  const lettering = document.createElement("canvas"); lettering.width = 1024; lettering.height = 128;
+  const ink = lettering.getContext("2d");
+  ink.fillStyle = "#c5b397"; ink.textAlign = "center"; ink.textBaseline = "middle";
+  ink.font = "bold 72px Georgia, serif"; ink.fillText("NEPTUNE'S  WONDERLAND", 512, 68, 980);
+  const signTexture = new THREE.CanvasTexture(lettering); signTexture.colorSpace = THREE.SRGBColorSpace;
+  const signGeometry = new THREE.PlaneGeometry(2.2, 0.4);
+  const signMaterial = new THREE.MeshBasicMaterial({ map: signTexture, transparent: true, depthWrite: false, opacity: 0.8 });
   let crab = null, disposed = false;
   const ready = Promise.all([
     loader.loadAsync("/lookdev/stall-v1.glb"),
@@ -52,6 +59,8 @@ export function createLookdev(scene) {
       if (!part.isMesh) return;
       part.material = /Panel/.test(part.name) ? metal : /Back|Front|Fascia/.test(part.name) ? paint : wood;
     });
+    const sign = new THREE.Mesh(signGeometry, signMaterial);
+    sign.name = "weathered fair lettering"; sign.position.set(0, 2.1, 0.695); stall.scene.add(sign);
     for (const x of [75, 405]) {
       const copy = stall.scene.clone(); copy.scale.setScalar(30); copy.position.set(x, 0, 16);
       group.add(copy);
@@ -72,6 +81,6 @@ export function createLookdev(scene) {
       const copy = crab.clone(true); visual.children[0].visible = false; visual.add(copy);
       visual.userData.lookdevCrab = true;
     },
-    dispose() { disposed = true; group.removeFromParent(); bulbGeometry.dispose(); bulbMaterial.dispose(); wood.dispose(); paint.dispose(); metal.dispose(); },
+    dispose() { disposed = true; group.removeFromParent(); bulbGeometry.dispose(); bulbMaterial.dispose(); wood.dispose(); paint.dispose(); metal.dispose(); signGeometry.dispose(); signMaterial.dispose(); signTexture.dispose(); },
   };
 }

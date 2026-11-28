@@ -11,6 +11,8 @@ import { createCombatEffects } from "./combat-effects.js";
 import { createCupHazard } from "./cup-hazard.js";
 import { createLookdev, dressSalvager } from "./lookdev.js";
 import { characterModel } from "./character.js";
+import { createContactShadows } from "./contact-shadows.js";
+import { refineSalvagerProportions } from "./salvager-proportions.js";
 
 if (!new URLSearchParams(location.search).has("2d")) {
   const canvas = document.getElementById("cv");
@@ -70,6 +72,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
     if (lookdev) lookdev.ready.then(() => { view.dataset.lookdevReady = "true"; }).catch((error) => console.warn("Lookdev assets unavailable.", error));
     const tide = createTideVisual(); scene.add(tide.group);
     const effects = createCombatEffects(); scene.add(effects.group);
+    const contactShadows = createContactShadows(); scene.add(contactShadows.group);
     const cup = createCupHazard(); scene.add(cup.group);
     const roomGroup = new THREE.Group(); scene.add(roomGroup);
     const actors = new THREE.Group(); scene.add(actors);
@@ -85,7 +88,8 @@ if (!new URLSearchParams(location.search).has("2d")) {
         if (animation) animation.dispose();
         if (playerModel) scene.remove(playerModel);
         playerModel = character.scene; playerModel.scale.setScalar(10); scene.add(playerModel);
-        if (lookdev) view.dataset.salvagerReady = String(dressSalvager(playerModel));
+        refineSalvagerProportions(playerModel);
+        view.dataset.salvagerReady = String(dressSalvager(playerModel));
         animation = createPlayerAnimation(playerModel, clips.animations);
         view.dataset.characterReady = "true"; view.dataset.characterAppearance = appearance;
       }).catch((error) => console.warn("Character model unavailable; using a placeholder.", error));
@@ -128,6 +132,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
       for (const [key, m] of entities) if (!visible.has(key)) { actors.remove(m); entities.delete(key); }
       for (const [key, visual] of enemyVisuals) if (!visible.has(key)) { visual.dispose(); enemyVisuals.delete(key); }
       const p = S.p;
+      contactShadows.update(p, S.enemies);
       const placeholder = sync(p, sphere, "#f4d4ab", p.x, 12, p.y, 8, 12, 8);
       if (playerModel) {
         placeholder.visible = false;
@@ -183,7 +188,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
     };
     // The 2D canvas is retained for controls and can be restored on WebGL loss.
     canvas.style.opacity = "0";
-    view.addEventListener("webglcontextlost", (event) => { event.preventDefault(); window.DIVEDRAW.frame = oldFrame; delete window.DIVE_PROJECT_POINTER; canvas.style.opacity = ""; if (animation) animation.dispose(); enemyVisuals.forEach((visual) => visual.dispose()); propVisuals.forEach((visual) => visual.dispose()); if (chestVisual) chestVisual.dispose(); lookdev?.dispose(); fairground.dispose(); tide.dispose(); effects.dispose(); cup.dispose(); view.remove(); message.remove(); overlay.remove(); });
+    view.addEventListener("webglcontextlost", (event) => { event.preventDefault(); window.DIVEDRAW.frame = oldFrame; delete window.DIVE_PROJECT_POINTER; canvas.style.opacity = ""; if (animation) animation.dispose(); enemyVisuals.forEach((visual) => visual.dispose()); propVisuals.forEach((visual) => visual.dispose()); if (chestVisual) chestVisual.dispose(); lookdev?.dispose(); fairground.dispose(); tide.dispose(); effects.dispose(); contactShadows.dispose(); cup.dispose(); view.remove(); message.remove(); overlay.remove(); });
   } catch (error) {
     delete window.DIVE_PROJECT_POINTER; view.remove(); message.remove(); overlay.remove();
     console.warn("3D view unavailable; using the existing view.", error);

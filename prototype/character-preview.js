@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { characterModel } from "./character.js";
 import { dressSalvager } from "./lookdev.js";
+import { refineSalvagerProportions } from "./salvager-proportions.js";
 
 export function createCharacterPreview(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -35,9 +36,9 @@ export function createCharacterPreview(canvas) {
   }
   function render(now) {
     if (disposed || !model) return;
-    if (mixer && lastTime) mixer.update(Math.min((now - lastTime) / 1000, 0.05));
+    if (mixer && !reducedMotion.matches && lastTime) mixer.update(Math.min((now - lastTime) / 1000, 0.05));
     lastTime = now; renderer.render(scene, camera);
-    if (mixer) frame = requestAnimationFrame(render);
+    if (mixer && !reducedMotion.matches) frame = requestAnimationFrame(render);
   }
   async function setAppearance(appearance) {
     const current = ++generation;
@@ -47,11 +48,12 @@ export function createCharacterPreview(canvas) {
       return;
     }
     clearModel(); model = gltf.scene;
-    if (new URLSearchParams(location.search).has("lookdev")) dressSalvager(model);
+    refineSalvagerProportions(model);
+    dressSalvager(model);
     scene.add(model);
     const idle = THREE.AnimationClip.findByName(clips, "idle");
-    if (idle && !reducedMotion.matches) { mixer = new THREE.AnimationMixer(model); mixer.clipAction(idle).play(); }
-    canvas.dataset.previewAnimation = mixer ? "playing" : "static";
+    if (idle) { mixer = new THREE.AnimationMixer(model); mixer.clipAction(idle).play(); mixer.update(0); }
+    canvas.dataset.previewAnimation = mixer && !reducedMotion.matches ? "playing" : "static";
     render(performance.now());
   }
   return { setAppearance, dispose() { disposed = true; generation++; clearModel(); renderer.dispose(); } };
