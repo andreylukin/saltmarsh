@@ -5,7 +5,8 @@
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const circle = (x, y, r, f) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = f; ctx.fill(); };
   const font = (px, w = 700) => `${w} ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-  const touches = (o, q) => o.x + o.r > q[0] && o.x - o.r < q[0] + q[2] && o.y + o.r > q[1] && o.y - o.r < q[1] + q[3];
+  const EPS = 1e-6; // so rounding never pins you to a wall you are sliding along
+  const touches = (o, q) => o.x + o.r > q[0] + EPS && o.x - o.r < q[0] + q[2] - EPS && o.y + o.r > q[1] + EPS && o.y - o.r < q[1] + q[3] - EPS;
   function solids() {
     const s = W.BUILDINGS.filter((b) => b.id !== "gate").map((b) => [b.x, b.y, b.w, b.h]);
     s.push([222, 142, 36, 36], [0, -10, RW, 10], [-10, 0, 10, RH], [RW, 0, 10, RH], [0, 300, 214, 30], [266, 300, 214, 30]);
@@ -17,12 +18,58 @@
   }
   const targets = () => W.BUILDINGS.map((b) => ({ kind: "building", id: b.id, name: b.name, x: b.door[0], y: b.door[1] })).concat(W.PEOPLE.map((p) => ({ kind: "person", id: p.id, name: p.name, x: p.x, y: p.y })));
 
+  // Click-to-walk: breadth-first search on a 4 px grid around the buildings, then cut corners where the way is clear.
+  const CELL = 4, GW = RW / CELL, GH = RH / CELL, ARRIVE = 20;
+  const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  let grid = null; // open cells; the buildings never move
+  const mid = (i) => ({ x: (i % GW) * CELL + CELL / 2, y: Math.floor(i / GW) * CELL + CELL / 2 });
+  function route(p, goal) {
+    const rects = solids(), r = p.r;
+    const free = (x, y) => !rects.some((q) => touches({ x, y, r }, q));
+    const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2); for (let i = 1; i <= n; i++) if (!free(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)) return false; return true; };
+    if (!grid) { grid = new Uint8Array(GW * GH); for (let i = 0; i < grid.length; i++) { const m = mid(i); grid[i] = free(m.x, m.y) ? 1 : 0; } }
+    const cl = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v / CELL)));
+    const start = cl(p.x, GW) + cl(p.y, GH) * GW, prev = new Int32Array(GW * GH).fill(-1), queue = [start];
+    prev[start] = start;
+    let end = -1;
+    for (let h = 0; h < queue.length; h++) {
+      const i = queue[h], m = mid(i), cx = i % GW, cy = (i - cx) / GW;
+      if (Math.hypot(m.x - goal.x, m.y - goal.y) < ARRIVE - 4) { end = i; break; }
+      for (const [dx, dy] of STEPS) {
+        const nx = cx + dx, ny = cy + dy, j = nx + ny * GW;
+        if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || prev[j] >= 0 || !grid[j]) continue;
+        if (dx && dy && !(grid[cx + dx + cy * GW] && grid[cx + ny * GW])) continue;
+        prev[j] = i; queue.push(j);
+      }
+    }
+    if (end < 0) return [];
+    const pts = []; for (let i = end; i !== start; i = prev[i]) pts.unshift(mid(i));
+    const out = []; let from = { x: p.x, y: p.y };
+    for (let k = 0; k < pts.length; ) {
+      let far = k; for (let j = pts.length - 1; j > k; j--) if (clear(from, pts[j])) { far = j; break; }
+      out.push(pts[far]); from = pts[far]; k = far + 1;
+    }
+    return out;
+  }
+
   function update(dt) {
     const p = S.p, k = (c) => keys.has(c);
     let ix = (k("ArrowRight") || k("KeyD") ? 1 : 0) - (k("ArrowLeft") || k("KeyA") ? 1 : 0), iy = (k("ArrowDown") || k("KeyS") ? 1 : 0) - (k("ArrowUp") || k("KeyW") ? 1 : 0);
-    const l = Math.hypot(ix, iy); if (l) { ix /= l; iy /= l; p.fx = ix; p.fy = iy; }
-    if (S.goal) { const gx = S.goal.x - p.x, gy = S.goal.y - p.y, gd = Math.hypot(gx, gy); if (gd < 20) { const g = S.goal; S.goal = null; visit(g); } else if (!l) { ix = gx / gd; iy = gy / gd; p.fx = ix; p.fy = iy; } }
-    moveBox(p, ix * 95 * dt, iy * 95 * dt, solids());
+    const l = Math.hypot(ix, iy); if (l) { ix /= l; iy /= l; p.fx = ix; p.fy = iy; S.path = null; }
+    let sp = 95 * dt;
+    if (S.goal) {
+      if (Math.hypot(S.goal.x - p.x, S.goal.y - p.y) < ARRIVE) { const g = S.goal; S.goal = null; S.path = null; visit(g); }
+      else if (!l) {
+        if (!S.path) S.path = route(p, S.goal);
+        while (S.path.length && Math.hypot(S.path[0].x - p.x, S.path[0].y - p.y) < 0.01) { p.x = S.path[0].x; p.y = S.path[0].y; S.path.shift(); }
+        const w = S.path[0] || S.goal, wx = w.x - p.x, wy = w.y - p.y, wd = Math.hypot(wx, wy) || 1;
+        ix = wx / wd; iy = wy / wd; p.fx = ix; p.fy = iy; sp = Math.min(sp, wd); // land on each waypoint, don't clip the corner
+      }
+    }
+    const ox = p.x, oy = p.y;
+    moveBox(p, ix * sp, iy * sp, solids());
+    // Pushed against something on a click-walk: try a fresh route, and give up after a second.
+    if (S.goal && !l && Math.hypot(p.x - ox, p.y - oy) < sp * 0.1) { S.stuck = (S.stuck || 0) + 1; if (S.stuck % 10 === 0) S.path = null; if (S.stuck > 60) { S.goal = null; S.path = null; } } else S.stuck = 0;
     let best = null, bd = 28; for (const t of targets()) { const d = Math.hypot(t.x - p.x, t.y - p.y); if (d < bd) { bd = d; best = t; } }
     S.near = best;
   }
@@ -81,11 +128,11 @@
       const person = W.PEOPLE.find((p) => Math.hypot(p.x - x, p.y - y) < 14); if (person) return targets().find((t) => t.id === person.id);
       const b = W.BUILDINGS.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); return b ? targets().find((t) => t.id === b.id) : null; };
     on(cv, "pointermove", (e) => { S.hover = at(e); cv.style.cursor = S.hover ? "pointer" : "default"; });
-    on(cv, "pointerdown", (e) => { const t = at(e); if (t) S.goal = t; });
+    on(cv, "pointerdown", (e) => { const t = at(e); if (t) { S.goal = t; S.path = null; S.stuck = 0; } });
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
   }
   function stop() { cancelAnimationFrame(raf); unbind.forEach((f) => f()); unbind = []; keys.clear(); }
-  function resume() { if (S) { S.paused = false; S.goal = null; S.p.y = Math.min(S.p.y + 10, 286); } }
+  function resume() { if (S) { S.paused = false; S.goal = null; S.path = null; moveBox(S.p, 0, Math.max(0, Math.min(10, 286 - S.p.y)), solids()); } }
 
   // A conversation with one villager. Facts and tips come from the game; Claude only gives them a voice.
   function talk(host, person, ctx2) {

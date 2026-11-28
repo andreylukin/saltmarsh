@@ -6,6 +6,7 @@ const { chromium } = require("playwright");
 
 const PAGE = "file://" + path.resolve(__dirname, "../prototype/index.html");
 const errors = [];
+let step = "start";
 const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what); };
 
 (async () => {
@@ -31,10 +32,12 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   await pg.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
   await pg.reload();
 
+  step = "register";
   await pg.click('button:has-text("Register the company")');
   await pg.waitForSelector(".gazette", { timeout: 10000 });
   await pg.click('button:has-text("Out into the square")');
 
+  step = "exchange";
   // Corn Exchange: buy one, then sell it back for less.
   await clickWorld(95, 60);
   await modalHas("CORN EXCHANGE");
@@ -47,6 +50,7 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   check(stock2 === 0 && money2 > money1 && money2 < money0, `sell: £${money1} -> £${money2}, stock ${stock2}`);
   await back();
 
+  step = "talk to Marge";
   // Talk to Marge with a suggested line.
   await clickWorld(122, 114);
   await pg.waitForSelector("#modal .chip", { timeout: 10000 });
@@ -55,10 +59,12 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   await back();
   if (process.argv[2]) await pg.screenshot({ path: process.argv[2] });
 
+  step = "office";
   await clickWorld(75, 165);
   await modalHas("YOUR OFFICE");
   await back();
 
+  step = "pier gate";
   // The pier gate, then end the dive at once with a known bag.
   await clickWorld(240, 305);
   await modalHas("THE PIER GATE");
@@ -69,11 +75,13 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
     S.bag[0] = "kettle"; S.bag[1] = "shell"; S.bag[2] = "glass";
     window.DIVE.end("out");
   });
+  step = "results";
   await modalHas("SAFE OUT");
   const results = await pg.evaluate(() => document.getElementById("modal").innerText);
   check(results.includes("(salted)"), "shell salts its neighbours");
   check((await num("stockCount")) === 3, "three trippings in the warehouse");
 
+  step = "next morning";
   await pg.click('#modal button:has-text("Sleep till morning")');
   await pg.waitForSelector(".gazette", { timeout: 10000 });
   check((await num("day")) === 2, "day 2");
@@ -81,4 +89,4 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   await browser.close();
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("smoke: ok");
-})().catch((e) => { console.error("smoke: FAILED\n" + e.message); process.exit(1); });
+})().catch((e) => { console.error(`smoke: FAILED at "${step}"\n` + e.message); process.exit(1); });
