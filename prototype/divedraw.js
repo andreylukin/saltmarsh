@@ -19,7 +19,7 @@
     for (let x = 0; x < RW; x += 10) { ctx.beginPath(); ctx.moveTo(x + 0.5, RH / 2 - 26); ctx.lineTo(x + 0.5, RH / 2 + 26); ctx.stroke(); }
   }
   function walls(S) {
-    const D = window.DIVE, RW = D.RW, RH = D.RH, W = D.WALL, GP = D.GAP, room = S.room, locked = S.enemies.length > 0;
+    const D = window.DIVE, RW = D.RW, RH = D.RH, W = D.WALL, GP = D.GAP, room = S.room, locked = room.kind === "boss" && S.enemies.length > 0;
     ctx.fillStyle = C.wall;
     ctx.fillRect(0, 0, RW, W); ctx.fillRect(0, RH - W, RW, W); ctx.fillRect(0, 0, W, RH); ctx.fillRect(RW - W, 0, W, RH);
     for (let x = 0; x < RW; x += 12) { ctx.fillStyle = (x / 12) % 2 ? C.pink : C.ink; ctx.fillRect(x, W - 3, 12, 3); ctx.fillRect(x, RH - W, 12, 3); }
@@ -27,7 +27,7 @@
       const horiz = d === "n" || d === "s", x = horiz ? RW / 2 - GP : d === "w" ? 0 : RW - W, y = horiz ? (d === "n" ? 0 : RH - W) : RH / 2 - GP;
       const w = horiz ? GP * 2 : W, h = horiz ? W : GP * 2;
       ctx.fillStyle = C.dark; ctx.fillRect(x, y, w, h);
-      if (locked) { ctx.fillStyle = C.red; for (let k = 0; k < 6; k++) horiz ? ctx.fillRect(x + 3 + k * (w / 6), y, 3, h) : ctx.fillRect(x, y + 3 + k * (h / 6), w, 3); }
+      if (locked || room.gates?.[d]) { ctx.fillStyle = room.gates?.[d] && !locked ? "#d8b773" : C.red; for (let k = 0; k < 6; k++) horiz ? ctx.fillRect(x + 3 + k * (w / 6), y, 3, h) : ctx.fillRect(x, y + 3 + k * (h / 6), w, 3); }
     };
     for (const d of Object.keys(room.doors)) gap(d);
     if (room.kind === "gate") {
@@ -94,11 +94,29 @@
   }
   function minimap(S, RW) {
     const rooms = Object.values(S.floor.rooms), s = 9, ox = RW - 4 * (s + 2) - 22, oy = 22;
+    ctx.save();
+    ctx.fillStyle = "#101927e6"; ctx.fillRect(ox - 5, 10, 53, 49);
+    ctx.fillStyle = "#d2c7b1"; ctx.font = font(6, 600); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText("FAIR MAP", ox, 17);
+    for (const r of rooms) if (r.seen) {
+      const x = ox + r.x * (s + 2), y = oy + r.y * (s + 2);
+      for (const side of Object.keys(r.doors)) {
+        ctx.fillStyle = r.gates?.[side] ? "#d8b773" : "#88919a";
+        if (side === "n" || side === "s") ctx.fillRect(x + 3, side === "n" ? y - 2 : y + s, 3, 2);
+        else ctx.fillRect(side === "w" ? x - 2 : x + s, y + 3, 2, 3);
+      }
+    }
     for (const r of rooms) {
       if (!r.seen && !Object.keys(r.doors).some((d) => { const n = S.floor.rooms[S.floor.key(r.x + { n: 0, s: 0, w: -1, e: 1 }[d], r.y + { n: -1, s: 1, w: 0, e: 0 }[d])]; return n && n.seen; })) continue;
       ctx.fillStyle = r === S.room ? C.yellow : r.seen ? (r.kind === "boss" ? C.pink : "rgba(239,231,214,.55)") : "rgba(239,231,214,.15)";
-      ctx.fillRect(ox + r.x * (s + 2), oy + r.y * (s + 2), s, s);
+      const x = ox + r.x * (s + 2), y = oy + r.y * (s + 2);
+      ctx.fillRect(x, y, s, s);
+      if (r.seen) for (const [side, blocked] of Object.entries(r.gates || {})) if (blocked) {
+        ctx.fillStyle = "#d8b773";
+        if (side === "n" || side === "s") ctx.fillRect(x + 2, side === "n" ? y - 1 : y + s, 5, 2);
+        else ctx.fillRect(side === "w" ? x - 1 : x + s, y + 2, 2, 5);
+      }
     }
+    ctx.restore();
   }
 
   function frame(S, t) {
@@ -121,6 +139,8 @@
       circle(c.leverX, c.leverY, 5, c.stalled ? "#77c6a0" : "#ffd23f");
     }
     if (S.room.chest) chest(S.room.chest, t);
+    const pass = S.room.explorationPickup;
+    if (pass && !pass.claimed) { circle(pass.x, pass.y, 11, "rgba(218,181,100,.3)"); ctx.fillStyle = "#e5c57d"; ctx.fillRect(pass.x - 5, pass.y - 7, 10, 14); ctx.fillStyle = "#423c32"; ctx.fillRect(pass.x - 3, pass.y - 3, 6, 2); }
     for (const it of S.room.loot) { const b = Math.sin(t / 220 + it.x) * 1.5; circle(it.x, it.y + b, 10, "rgba(255,242,168,.22)"); G.drawIcon(ctx, it.key, it.x, it.y + b, 15); }
     for (const s of S.shots) { circle(s.x, s.y, s.r + 1, "rgba(255,159,200,.45)"); circle(s.x, s.y, s.r - 1.5, "#ffd6e8"); }
     for (const e of S.enemies) enemy(e, t);

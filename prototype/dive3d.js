@@ -13,6 +13,7 @@ import { createLookdev, dressSalvager } from "./lookdev.js";
 import { characterModel } from "./character.js";
 import { createContactShadows } from "./contact-shadows.js";
 import { refineSalvagerProportions } from "./salvager-proportions.js";
+import { loadExperimentalAdult } from "./experimental-adult-loader.js";
 
 if (!new URLSearchParams(location.search).has("2d")) {
   const canvas = document.getElementById("cv");
@@ -37,6 +38,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
     scene.background = new THREE.Color("#111c2d");
     scene.fog = new THREE.Fog("#111c2d", 500, 1000);
     const lookdevMode = new URLSearchParams(location.search).has("lookdev");
+    const adultMode = new URLSearchParams(location.search).has("adult");
     const camera = new THREE.OrthographicCamera(-240, 240, 160, -160, 1, 1200);
     // The tall lookdev stalls otherwise protrude beyond the upper frame.
     // Translate the camera and target together; do not alter the viewing angle.
@@ -58,6 +60,8 @@ if (!new URLSearchParams(location.search).has("2d")) {
     const box = new THREE.BoxGeometry(1, 1, 1);
     const sphere = new THREE.SphereGeometry(1, 12, 8);
     const materials = new Map();
+    const gateIron = new THREE.MeshStandardMaterial({ color: 0xc8b28c, metalness: 0.3, roughness: 0.75 });
+    const gateWarning = new THREE.MeshStandardMaterial({ color: 0xd9a45e, emissive: 0x8c3f12, emissiveIntensity: 0.7, roughness: 0.65 });
     const material = (color) => {
       if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color }));
       return materials.get(color);
@@ -76,13 +80,32 @@ if (!new URLSearchParams(location.search).has("2d")) {
     const cup = createCupHazard(); scene.add(cup.group);
     const roomGroup = new THREE.Group(); scene.add(roomGroup);
     const actors = new THREE.Group(); scene.add(actors);
+    const passVisual = new THREE.Group(); actors.add(passVisual); passVisual.visible = false;
+    mesh(box, "#d8b773", 0, 8, 0, 12, 16, 2, passVisual);
+    mesh(box, "#514735", 0, 10, 1.1, 6, 2, 0.5, passVisual);
     const entities = new Map();
     const enemyVisuals = new Map();
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    let playerModel, animation, previousTime = 0, previousPosition, requestedAppearance;
+    let playerModel, animation, previousTime = 0, previousPosition, requestedAppearance, adultFailed = false;
     const library = loader.loadAsync("/models/anims/humanoid.glb");
     function loadCharacter(appearance) {
       requestedAppearance = appearance;
+      if (adultMode && !adultFailed) {
+        loadExperimentalAdult(loader).then(({ model, animation: adultAnimation }) => {
+          if (requestedAppearance !== appearance) { adultAnimation.dispose(); return; }
+          if (animation) animation.dispose();
+          if (playerModel) scene.remove(playerModel);
+          playerModel = model; playerModel.scale.setScalar(16); scene.add(playerModel);
+          animation = adultAnimation;
+          view.dataset.characterReady = "true"; view.dataset.characterAppearance = appearance;
+          view.dataset.characterModel = "experimental-adult";
+        }).catch((error) => {
+          console.warn("Experimental adult unavailable; using the existing character.", error);
+          message.textContent = "Adult preview unavailable; using the existing character."; message.hidden = false;
+          adultFailed = true; loadCharacter(requestedAppearance);
+        });
+        return;
+      }
       Promise.all([loader.loadAsync(characterModel(appearance)), library]).then(([character, clips]) => {
         if (requestedAppearance !== appearance) return;
         if (animation) animation.dispose();
@@ -92,15 +115,21 @@ if (!new URLSearchParams(location.search).has("2d")) {
         view.dataset.salvagerReady = String(dressSalvager(playerModel));
         animation = createPlayerAnimation(playerModel, clips.animations);
         view.dataset.characterReady = "true"; view.dataset.characterAppearance = appearance;
+        view.dataset.characterModel = "standard";
       }).catch((error) => console.warn("Character model unavailable; using a placeholder.", error));
     }
     loadCharacter("hooded");
-    let room = null, locked = false, propVisuals = [], chestVisual, chestKey;
+    let room = null, locked = false, gateKey = "", propVisuals = [], chestVisual, chestKey;
     const clear = (group) => { while (group.children.length) group.remove(group.children[0]); };
-    const wall = (x, z, w, d) => mesh(box, "#253044", x, 12, z, w, 24, d, roomGroup);
+    const wall = (x, z, w, d) => {
+      mesh(box, "#253044", x, 12, z, w, 24, d, roomGroup);
+      // A weathered coping separates the room edge from the dark water and floor.
+      const horizontal = w > d;
+      mesh(box, "#3c4650", x + (horizontal ? 0 : x < 240 ? 7 : -7), 24.5, z + (horizontal ? z < 160 ? 7 : -7 : 0), horizontal ? w : 2, 1, horizontal ? 2 : d, roomGroup);
+    };
     function buildRoom(S) {
       propVisuals.forEach((visual) => visual.dispose()); propVisuals = [];
-      clear(roomGroup); room = S.room; locked = S.enemies.length > 0;
+      clear(roomGroup); room = S.room; locked = room.kind === "boss" && S.enemies.length > 0; gateKey = JSON.stringify(room.gates || {});
       const open = (side) => (room.doors[side] && !locked) || (side === "s" && room.kind === "gate");
       for (const [side, z] of [["n", 8], ["s", 312]]) {
         if (open(side)) { wall(107, z, 214, 16); wall(373, z, 214, 16); }
@@ -109,6 +138,25 @@ if (!new URLSearchParams(location.search).has("2d")) {
       for (const [side, x] of [["w", 8], ["e", 472]]) {
         if (open(side)) { wall(x, 67, 16, 134); wall(x, 253, 16, 134); }
         else wall(x, 160, 16, 320);
+      }
+      if (!locked) for (const side of Object.keys(room.gates || {})) if (room.gates[side]) {
+        const horizontal = side === "n" || side === "s";
+        const gx = horizontal ? 240 : side === "w" ? 8 : 472;
+        const gz = horizontal ? side === "n" ? 8 : 312 : 160;
+        // Cross rails and a warning lamp make the obstruction read as a locked
+        // industrial gate, including at the small overhead gameplay scale.
+        const rail = (offset, height, width, railHeight, depth, mat = gateIron) => {
+          const part = mesh(box, "#766c59", gx + (horizontal ? offset : 0), height, gz + (horizontal ? 0 : offset), horizontal ? width : depth, railHeight, horizontal ? depth : width, roomGroup);
+          part.material = mat;
+        };
+        for (let i = 0; i < 6; i++) {
+          rail(-21 + i * 8.4, 12, 3, 24, 4);
+        }
+        rail(0, 5, 51, 3, 5);
+        rail(0, 20, 51, 3, 5);
+        rail(-26, 13, 5, 26, 6);
+        rail(26, 13, 5, 26, 6);
+        rail(26, 27, 5, 3, 6, gateWarning);
       }
       for (const p of room.props) {
         const visual = createFairPropVisual(p); roomGroup.add(visual.group); propVisuals.push(visual);
@@ -125,13 +173,17 @@ if (!new URLSearchParams(location.search).has("2d")) {
       const appearance = S.character?.appearance === "bareheaded" ? "bareheaded" : "hooded";
       if (appearance !== requestedAppearance) loadCharacter(appearance);
       // The original canvas stays in place for pointer input and the fallback view.
-      message.textContent = S.msg || ""; message.hidden = !S.msg;
-      if (room !== S.room || locked !== (S.enemies.length > 0)) buildRoom(S);
+      const adultNotice = adultMode ? (adultFailed ? "Adult preview unavailable; using the existing character. " : "Experimental adult: oilskin outfit unfinished. ") : "";
+      message.textContent = adultNotice + (S.msg || ""); message.hidden = !message.textContent;
+      if (room !== S.room || locked !== (S.room.kind === "boss" && S.enemies.length > 0) || gateKey !== JSON.stringify(S.room.gates || {})) buildRoom(S);
       const visible = new Set([S.p, ...S.enemies, ...S.shots, ...S.room.loot]);
       if (S.room.chest) visible.add(S.room.chest);
       for (const [key, m] of entities) if (!visible.has(key)) { actors.remove(m); entities.delete(key); }
       for (const [key, visual] of enemyVisuals) if (!visible.has(key)) { visual.dispose(); enemyVisuals.delete(key); }
       const p = S.p;
+      const pass = S.room.explorationPickup;
+      passVisual.visible = Boolean(pass && !pass.claimed);
+      if (passVisual.visible) passVisual.position.set(pass.x, 0, pass.y);
       contactShadows.update(p, S.enemies);
       const placeholder = sync(p, sphere, "#f4d4ab", p.x, 12, p.y, 8, 12, 8);
       if (playerModel) {
@@ -157,6 +209,19 @@ if (!new URLSearchParams(location.search).has("2d")) {
       }
       if (chestVisual) chestVisual.update(chestKey);
       hud.clearRect(0, 0, 480, 320);
+      if (passVisual.visible) {
+        const pos = screen(pass.x, pass.y, 20);
+        hud.fillStyle = "#101927e6"; hud.fillRect(pos.x - 35, pos.y - 13, 70, 10);
+        hud.fillStyle = "#d8b773"; hud.fillRect(pos.x - 35, pos.y - 13, 2, 10);
+        hud.font = '600 6px "Barlow Condensed", sans-serif'; hud.textAlign = "center";
+        hud.fillStyle = "#efe7d6"; hud.fillText("MAINTENANCE PASS", pos.x + 1, pos.y - 6);
+      }
+      if (S.room.kind === "gate") {
+        const pos = screen(240, 300, 0);
+        hud.fillStyle = "#101927e6"; hud.fillRect(pos.x - 21, pos.y - 9, 42, 9);
+        hud.font = '600 6px "Barlow Condensed", sans-serif'; hud.textAlign = "center";
+        hud.fillStyle = "#efe7d6"; hud.fillText("EXIT TO SHORE", pos.x, pos.y - 3);
+      }
       for (const e of S.enemies) if (e.hp < e.max) {
         const pos = screen(e.x, e.y, e.r * 2);
         hud.fillStyle = "#2a1515"; hud.fillRect(pos.x - 10, pos.y - 4, 20, 3);
@@ -165,13 +230,33 @@ if (!new URLSearchParams(location.search).has("2d")) {
       hud.font = '600 11px "Barlow Condensed", sans-serif'; hud.textAlign = "center";
       for (const item of S.texts) { const pos = screen(item.x, item.y, 16); hud.globalAlpha = Math.min(1, item.life * 2); hud.fillStyle = item.color; hud.fillText(item.text, pos.x, pos.y); }
       hud.globalAlpha = 1;
+      // Draw known passages separately from rooms: neighboring squares do not
+      // necessarily share a doorway, especially after a shortcut is opened.
+      hud.fillStyle = "#101927e6"; hud.fillRect(409, 10, 53, 49);
+      hud.font = '600 6px "Barlow Condensed", sans-serif'; hud.textAlign = "left";
+      hud.fillStyle = "#d2c7b1"; hud.fillText("FAIR MAP", 414, 17);
+      const steps = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
+      for (const r of Object.values(S.floor.rooms)) if (r.seen) {
+        const x = 414 + r.x * 11, y = 22 + r.y * 11;
+        for (const side of Object.keys(r.doors)) {
+          hud.fillStyle = r.gates?.[side] ? "#d8b773" : "#88919a";
+          if (side === "n" || side === "s") hud.fillRect(x + 3, side === "n" ? y - 2 : y + 9, 3, 2);
+          else hud.fillRect(side === "w" ? x - 2 : x + 9, y + 3, 2, 3);
+        }
+      }
       for (const r of Object.values(S.floor.rooms)) {
         if (!r.seen && !Object.keys(r.doors).some((d) => {
-          const step = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[d];
+          const step = steps[d];
           return S.floor.rooms[S.floor.key(r.x + step[0], r.y + step[1])]?.seen;
         })) continue;
         hud.fillStyle = r === S.room ? "#ffd23f" : r.seen ? "#b7b1aa" : "#4a5360";
-        hud.fillRect(414 + r.x * 11, 22 + r.y * 11, 9, 9);
+        const x = 414 + r.x * 11, y = 22 + r.y * 11;
+        hud.fillRect(x, y, 9, 9);
+        if (r.seen) for (const [side, blocked] of Object.entries(r.gates || {})) if (blocked) {
+          hud.fillStyle = "#d8b773";
+          if (side === "n" || side === "s") hud.fillRect(x + 2, side === "n" ? y - 1 : y + 9, 5, 2);
+          else hud.fillRect(side === "w" ? x - 1 : x + 9, y + 2, 2, 5);
+        }
       }
       tide.update(S.tide, now, S.settings?.reducedMotion);
       effects.update(S, now, S.settings?.reducedMotion);
@@ -188,7 +273,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
     };
     // The 2D canvas is retained for controls and can be restored on WebGL loss.
     canvas.style.opacity = "0";
-    view.addEventListener("webglcontextlost", (event) => { event.preventDefault(); window.DIVEDRAW.frame = oldFrame; delete window.DIVE_PROJECT_POINTER; canvas.style.opacity = ""; if (animation) animation.dispose(); enemyVisuals.forEach((visual) => visual.dispose()); propVisuals.forEach((visual) => visual.dispose()); if (chestVisual) chestVisual.dispose(); lookdev?.dispose(); fairground.dispose(); tide.dispose(); effects.dispose(); contactShadows.dispose(); cup.dispose(); view.remove(); message.remove(); overlay.remove(); });
+    view.addEventListener("webglcontextlost", (event) => { event.preventDefault(); window.DIVEDRAW.frame = oldFrame; delete window.DIVE_PROJECT_POINTER; canvas.style.opacity = ""; if (animation) animation.dispose(); enemyVisuals.forEach((visual) => visual.dispose()); propVisuals.forEach((visual) => visual.dispose()); if (chestVisual) chestVisual.dispose(); gateIron.dispose(); gateWarning.dispose(); lookdev?.dispose(); fairground.dispose(); tide.dispose(); effects.dispose(); contactShadows.dispose(); cup.dispose(); view.remove(); message.remove(); overlay.remove(); });
   } catch (error) {
     delete window.DIVE_PROJECT_POINTER; view.remove(); message.remove(); overlay.remove();
     console.warn("3D view unavailable; using the existing view.", error);

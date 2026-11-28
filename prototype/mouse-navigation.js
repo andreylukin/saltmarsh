@@ -5,7 +5,7 @@ const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
 const centre = (i) => ({ x: (i % COLS + 0.5) * CELL, y: (Math.floor(i / COLS) + 0.5) * CELL });
 
 function walls(room, locked) {
-  const out = [], open = (d) => room.doors[d] && !locked;
+  const out = [], open = (d) => room.doors[d] && !locked && !room.gates?.[d];
   const horizontal = (y, d) => { if (open(d) || (room.kind === "gate" && d === "s")) out.push([0, y, WIDTH / 2 - GAP, WALL], [WIDTH / 2 + GAP, y, WIDTH / 2 - GAP, WALL]); else out.push([0, y, WIDTH, WALL]); };
   const vertical = (x, d) => { if (open(d)) out.push([x, 0, WALL, HEIGHT / 2 - GAP], [x, HEIGHT / 2 + GAP, WALL, HEIGHT / 2 - GAP]); else out.push([x, 0, WALL, HEIGHT]); };
   horizontal(0, "n"); horizontal(HEIGHT - WALL, "s"); vertical(0, "w"); vertical(WIDTH - WALL, "e");
@@ -22,7 +22,7 @@ export function directionTo(player, point) {
 }
 
 export function routeTo(state, point) {
-  const { p, room } = state, rects = walls(room, state.enemies.length > 0);
+  const { p, room } = state, rects = walls(room, room.kind === "boss" && state.enemies.length > 0);
   const free = ({ x, y }) => !rects.some(([rx, ry, w, h]) => x + p.r > rx && x - p.r < rx + w && y + p.r > ry && y - p.r < ry + h);
   const index = (x, y) => Math.max(0, Math.min(COLS - 1, Math.floor(x / CELL))) + Math.max(0, Math.min(ROWS - 1, Math.floor(y / CELL))) * COLS;
   const start = index(p.x, p.y), prev = new Int32Array(COLS * ROWS).fill(-1), queue = [start]; prev[start] = start;

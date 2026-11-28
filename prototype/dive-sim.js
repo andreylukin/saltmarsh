@@ -8,8 +8,10 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
   function rand() { let t = S.rngState = (S.rngState + 0x6d2b79f5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  function genFloor(night) {
-    const r = rng(night * 977 + 3), rooms = {}, key = (x, y) => x + "," + y;
+  function genFloor() {
+    // Keep the connected map recognizable between dives; encounter RNG stays
+    // separate and still varies by night in start().
+    const r = rng(980), rooms = {}, key = (x, y) => x + "," + y;
     const mk = (x, y) => ({ x, y, doors: {}, props: [], cleared: false, spec: [], chest: null, chestTier: 0, wantsChest: false, kind: "fight", loot: [], seen: false, depth: 0 });
     rooms[key(1, 2)] = mk(1, 2);
     const list = [rooms[key(1, 2)]];
@@ -20,11 +22,40 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       const n = mk(nx, ny); rooms[key(nx, ny)] = n; list.push(n); from.doors[dir] = true; n.doors[OPP[dir]] = true;
     }
     const start = list[0]; start.kind = "gate"; start.cleared = true; start.seen = true;
-    const q = [start]; const seen = new Set([start]);
-    while (q.length) { const c = q.shift(); for (const d of Object.keys(c.doors)) { const n = rooms[key(c.x + STEP[d][0], c.y + STEP[d][1])]; if (n && !seen.has(n)) { n.depth = c.depth + 1; seen.add(n); q.push(n); } } }
+    const q = [start]; const seen = new Set([start]), parent = new Map();
+    while (q.length) { const c = q.shift(); for (const d of Object.keys(c.doors)) { const n = rooms[key(c.x + STEP[d][0], c.y + STEP[d][1])]; if (n && !seen.has(n)) { n.depth = c.depth + 1; parent.set(n, c); seen.add(n); q.push(n); } } }
     const deep = list.slice(1).sort((a, b) => b.depth - a.depth);
     deep[0].kind = "boss";
     const mid = deep.slice(1).filter((x) => x.depth >= 2); if (mid.length) mid[Math.floor(r() * mid.length)].kind = "treasure";
+    // The maintenance pass is always off the boss path, so reaching the
+    // barrier first naturally sends the player back to explore another branch.
+    const boss = deep[0], bossPath = new Set();
+    for (let room = boss; room; room = parent.get(room)) bossPath.add(room);
+    let passRoom = list.filter((room) => !bossPath.has(room)).sort((a, b) => b.depth - a.depth)[0];
+    if (!passRoom) {
+      for (const from of list.slice().sort((a, b) => a.depth - b.depth)) {
+        if (from === boss) continue;
+        for (const [dir, [dx, dy]] of Object.entries(STEP)) {
+          const x = from.x + dx, y = from.y + dy;
+          if (x < 0 || y < 0 || x > 3 || y > 2 || rooms[key(x, y)]) continue;
+          passRoom = mk(x, y); passRoom.depth = from.depth + 1;
+          rooms[key(x, y)] = passRoom; list.push(passRoom);
+          from.doors[dir] = true; passRoom.doors[OPP[dir]] = true; break;
+        }
+        if (passRoom) break;
+      }
+    }
+    const beforeBoss = parent.get(boss);
+    const gateDirection = Object.keys(beforeBoss.doors).find((d) => beforeBoss.x + STEP[d][0] === boss.x && beforeBoss.y + STEP[d][1] === boss.y);
+    const gate = { from: key(beforeBoss.x, beforeBoss.y), to: key(boss.x, boss.y), direction: gateDirection };
+    // The pass also opens a service connection from the relay to the boss
+    // approach, creating a useful loop without bypassing the boss gate.
+    const shortcutDirection = Object.keys(STEP).find((d) => passRoom.x + STEP[d][0] === beforeBoss.x && passRoom.y + STEP[d][1] === beforeBoss.y && !passRoom.doors[d]);
+    let shortcut = null;
+    if (shortcutDirection) {
+      passRoom.doors[shortcutDirection] = true; beforeBoss.doors[OPP[shortcutDirection]] = true;
+      shortcut = { from: key(passRoom.x, passRoom.y), to: gate.from, direction: shortcutDirection };
+    }
     const quads = [[40, 40, 150, 70], [290, 40, 150, 70], [40, 206, 150, 70], [290, 206, 150, 70]];
     const shapes = [[48, 22, "stall"], [18, 18, "barrel"], [58, 12, "bench"], [28, 28, "crate"]];
     for (const room of list) {
@@ -35,17 +66,38 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       if (room.kind === "treasure") { room.cleared = true; room.chest = { x: 240, y: 160, opened: false }; }
       room.chestTier = room.kind === "boss" ? 2 : Math.max(0, Math.min(2, d - 1));
     }
-    return { rooms, start, key };
+    passRoom.kind = "relay"; passRoom.cleared = true; passRoom.props = []; passRoom.spec = []; passRoom.chest = null; passRoom.wantsChest = false;
+    return { rooms, start, key, gate, shortcut, passRoom: key(passRoom.x, passRoom.y) };
   }
 
   function walls(room, locked) {
-    const s = [], open = (d) => room.doors[d] && !locked, gate = room.kind === "gate";
+    const s = [], open = (d) => room.doors[d] && !locked && !room.gates?.[d], gate = room.kind === "gate";
     const h = (y, d) => { if (open(d) || (gate && d === "s")) s.push([0, y, RW / 2 - GAP, WALL], [RW / 2 + GAP, y, RW / 2 - GAP, WALL]); else s.push([0, y, RW, WALL]); };
     const v = (x, d) => { if (open(d)) s.push([x, 0, WALL, RH / 2 - GAP], [x, RH / 2 + GAP, WALL, RH / 2 - GAP]); else s.push([x, 0, WALL, RH]); };
     h(0, "n"); h(RH - WALL, "s"); v(0, "w"); v(RW - WALL, "e");
     return s;
   }
-  const solids = () => walls(S.room, S.enemies.length > 0).concat(S.room.props.map((p) => [p.x, p.y, p.w, p.h]));
+  const combatLocked = () => S.room.kind === "boss" && S.enemies.length > 0;
+  const solids = () => walls(S.room, combatLocked()).concat(S.room.props.map((p) => [p.x, p.y, p.w, p.h]));
+  // Flood currents lead toward the exit through accessible passages. A
+  // shortcut or locked gate can make the original room depths misleading.
+  function exitDirection(room) {
+    if (room.kind === "gate") return "s";
+    if (combatLocked()) return null;
+    const seen = new Set([room]), queue = [{ room, first: null }];
+    for (let i = 0; i < queue.length; i++) {
+      const item = queue[i];
+      for (const dir of Object.keys(item.room.doors)) {
+        if (item.room.gates?.[dir]) continue;
+        const next = S.floor.rooms[S.floor.key(item.room.x + STEP[dir][0], item.room.y + STEP[dir][1])];
+        if (!next || next.gates?.[OPP[dir]] || seen.has(next)) continue;
+        const first = item.first || dir;
+        if (next.kind === "gate") return first;
+        seen.add(next); queue.push({ room: next, first });
+      }
+    }
+    return null;
+  }
   const touches = (o, q) => o.x + o.r > q[0] && o.x - o.r < q[0] + q[2] && o.y + o.r > q[1] && o.y - o.r < q[1] + q[3];
   // Match the non-animated edge of the water shown by tide-visual.js.
   function inWater(o) {
@@ -60,25 +112,53 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
   }
 
   function spawn(type, x, y) { const e = G.ENEMIES[type]; return { type, x, y, r: e.r, hp: e.hp, max: e.hp, st: "walk", tm: 0.8 + rand(), ang: rand() * 6.28, flash: 0, kx: 0, ky: 0, lx: 0, ly: 0 }; }
+  function clearRoom(room) {
+    room.cleared = true; sfx("clear"); S.msg = room.kind === "boss" ? "Big Tilly folds up like a deckchair." : room.gates && Object.values(room.gates).some(Boolean) ? "Quiet again. The maintenance gate needs a pass from another room." : "Quiet again. The doors creak open.";
+    if (S.settings.tide === "slack") S.tide = Math.min(0.95, S.tide + 1 / Object.keys(S.floor.rooms).length);
+    if (room.wantsChest) room.chest = { x: 240, y: 160, opened: false };
+  }
   function enter(room, via) {
+    // Ordinary rooms can be left during combat. Preserve the surviving
+    // enemies rather than spawning a fresh full encounter on return.
+    if (S.room && S.room !== room && !S.room.cleared) {
+      S.room.residents = S.enemies.filter((enemy) => !enemy.dead);
+      if (!S.room.residents.length) clearRoom(S.room);
+    }
     S.room = room; room.seen = true; S.shots = []; S.enemies = []; S.cup = null;
     const p = S.p;
     if (via === "n") { p.y = RH - WALL - p.r - 4; p.x = RW / 2; } else if (via === "s") { p.y = WALL + p.r + 4; p.x = RW / 2; }
     else if (via === "w") { p.x = RW - WALL - p.r - 4; p.y = RH / 2; } else if (via === "e") { p.x = WALL + p.r + 4; p.y = RH / 2; }
-    if (!room.cleared) for (const t of room.spec) {
+    // An enemy left near a doorway may still be there when the player returns.
+    // Give the player time to see and react to the restored encounter.
+    if (via) p.inv = Math.max(p.inv, 0.5);
+    if (!room.cleared && Array.isArray(room.residents)) S.enemies = room.residents;
+    else if (!room.cleared) for (const t of room.spec) {
       let x, y, g = 0; do { x = 60 + rand() * (RW - 120); y = 50 + rand() * (RH - 100); g++; } while (g < 40 && (Math.hypot(x - p.x, y - p.y) < 130 || room.props.some((q) => touches({ x, y, r: 14 }, [q.x, q.y, q.w, q.h]))));
       S.enemies.push(spawn(t, x, y));
     }
-    if (S.enemies.length) { S.msg = room.kind === "boss" ? "Big Tilly. The doors slam shut behind you." : "The doors slam shut."; sfx("lock"); }
+    if (S.enemies.length) { S.msg = room.kind === "boss" ? "Big Tilly. The doors slam shut behind you." : "Something moves in the dark. Fight or move on."; if (room.kind === "boss") sfx("lock"); }
+    else if (room.explorationPickup && !room.explorationPickup.claimed) S.msg = "A maintenance pass lies here. Walk over it to take it.";
+    else if (room.gates && Object.values(room.gates).some(Boolean)) S.msg = "The maintenance gate is locked. Find the pass in another room.";
     else S.msg = room.kind === "gate" ? "The gate. Walk back through it to get out." : "";
   }
 
   function start(o) {
-    const floor = genFloor(o.night);
-    S = { floor, room: null, enemies: [], shots: [], parts: [], texts: [], shake: 0, stop: 0, paused: false, over: null, t: 0, tide: 0, tideStage: 0, msg: "", settings: { tide: 1, shake: 100, reducedMotion: false }, rngState: (o.seed ?? (o.night * 977 + 3)) >>> 0,
+    const floor = genFloor();
+    const discovered = Array.isArray(o.discoveredRooms) ? new Set(o.discoveredRooms.slice(0, 12)) : new Set();
+    for (const [key, room] of Object.entries(floor.rooms)) if (discovered.has(key)) room.seen = true;
+    const hasPass = o.maintenancePass === true;
+    const gate = floor.gate, from = floor.rooms[gate.from], to = floor.rooms[gate.to];
+    from.gates = { [gate.direction]: !hasPass }; to.gates = { [OPP[gate.direction]]: !hasPass };
+    if (floor.shortcut) {
+      const shortcut = floor.shortcut;
+      (floor.rooms[shortcut.from].gates ||= {})[shortcut.direction] = !hasPass;
+      (floor.rooms[shortcut.to].gates ||= {})[OPP[shortcut.direction]] = !hasPass;
+    }
+    if (!hasPass) floor.rooms[floor.passRoom].explorationPickup = { x: 240, y: 160, claimed: false };
+    S = { floor, exploration: { hasPass, initiallyOwned: hasPass, gate, passRoom: floor.passRoom }, room: null, enemies: [], shots: [], parts: [], texts: [], shake: 0, stop: 0, paused: false, over: null, t: 0, tide: 0, tideStage: 0, msg: "", settings: { tide: 1, shake: 100, reducedMotion: false }, rngState: (o.seed ?? (o.night * 977 + 3)) >>> 0,
       p: { x: RW / 2, y: RH - 60, r: 8, fx: 0, fy: -1, hp: o.hearts, max: o.hearts, inv: 0, dash: 0, dashCd: 0, dodgeFrame: 0, attack: null, swingBuffer: 0, dashBuffer: 0, chargeFrames: 0, chargeTier: 0, charging: false, heavyBuffer: 0, heavyTier: 0, dx: 0, dy: 0, swing: 0, kx: 0, ky: 0, dmg: o.dmg },
       bag: Array(o.cols * o.rows).fill(null), cols: o.cols, rows: o.rows, fullWarn: 0 };
-    enter(floor.start, null); S.msg = "Low tide. The Fair is open. Find things worth selling.";
+    enter(floor.start, null); S.msg = hasPass ? "Low tide. The maintenance gate is open. Explore the Fair." : "Low tide. Explore the Fair and find a way past the maintenance gate.";
     return S;
   }
   function end(kind) {
@@ -87,7 +167,9 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
     if (kind === "dead") bag = bag.map((k, i) => (i < S.cols ? k : null));
     if (kind === "swept") bag = bag.map((k) => (k && rand() < 0.5 ? k : null));
     sfx(kind === "out" || kind === "lifeboat" ? "out" : "hurt");
-    onEnd({ kind, bag, cols: S.cols, rows: S.rows });
+    const safe = kind === "out" || kind === "lifeboat";
+    const discoveredRooms = Object.keys(S.floor.rooms).filter((key) => S.floor.rooms[key].seen);
+    onEnd({ kind, bag, cols: S.cols, rows: S.rows, discoveredRooms, exploration: { maintenancePass: S.exploration.initiallyOwned || (S.exploration.hasPass && safe), passLost: S.exploration.hasPass && !S.exploration.initiallyOwned && !safe } });
   }
 
   function burst(x, y, color, n, sp = 90) { for (let i = 0; i < n; i++) { const a = rand() * 6.28, v = sp * (0.4 + rand()); S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.35 + rand() * 0.3, color }); } }
@@ -154,21 +236,33 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
     if (p.dodgeFrame) { const speed = p.inWater ? 270 * 0.85 : 270; vx = p.dx * speed; vy = p.dy * speed; if (rand() < 0.6) S.parts.push({ x: p.x, y: p.y + 4, vx: 0, vy: 0, life: 0.25, color: "#cbb07b" }); }
     else { vx = ix * 100; vy = iy * 100; const n = Math.hypot(ix, iy); const active = p.attack && p.attack.frame > LIGHTS[p.attack.chain].startup && p.attack.frame <= LIGHTS[p.attack.chain].startup + LIGHTS[p.attack.chain].active; if (n > 0.2 && !active) { p.fx = ix / n; p.fy = iy / n; } }
     if (p.inWater && S.tideStage >= 2) {
-      const exit = room.kind === "gate" ? "s" : Object.keys(room.doors).find((dir) => {
-        const next = S.floor.rooms[S.floor.key(room.x + STEP[dir][0], room.y + STEP[dir][1])];
-        return next && next.depth < room.depth;
-      });
+      const exit = exitDirection(room);
       if (exit) { const strength = S.tideStage === 3 ? 32 : 16; vx += STEP[exit][0] * strength; vy += STEP[exit][1] * strength; }
     }
     vx += p.kx; vy += p.ky; p.kx *= 0.82; p.ky *= 0.82;
     const rects = solids(); moveBox(p, vx * dt, vy * dt, rects);
     p.inWater = inWater(p);
+    const pickup = room.explorationPickup;
+    if (pickup && !pickup.claimed && Math.hypot(p.x - pickup.x, p.y - pickup.y) < 18) {
+      pickup.claimed = true; S.exploration.hasPass = true;
+      const gate = S.exploration.gate;
+      S.floor.rooms[gate.from].gates[gate.direction] = false;
+      S.floor.rooms[gate.to].gates[OPP[gate.direction]] = false;
+      if (S.floor.shortcut) {
+        const shortcut = S.floor.shortcut;
+        S.floor.rooms[shortcut.from].gates[shortcut.direction] = false;
+        S.floor.rooms[shortcut.to].gates[OPP[shortcut.direction]] = false;
+      }
+      S.msg = "Maintenance pass found. The gates are open; extract to keep the pass."; sfx("pick");
+    }
     if (p.attack) { const move = LIGHTS[p.attack.chain]; if (p.attack.frame > move.startup && p.attack.frame <= move.startup + move.active) swing(); }
     const go = (d) => { const n = S.floor.rooms[S.floor.key(room.x + STEP[d][0], room.y + STEP[d][1])]; if (n) enter(n, d); };
     if (p.y > RH - 3 && room.kind === "gate") { S.msg = "You climb back over the gate."; end("out"); return; }
     const exitDir = p.y < 3 ? "n" : p.y > RH - 3 ? "s" : p.x < 3 ? "w" : p.x > RW - 3 ? "e" : null;
     if (exitDir) { go(exitDir); return; }
-    const wallsOnly = walls(S.room, S.enemies.length > 0);
+    // Enemies stay in their room even when players can pass through doors.
+    const wallsOnly = [[0, 0, RW, WALL], [0, RH - WALL, RW, WALL], [0, 0, WALL, RH], [RW - WALL, 0, WALL, RH]];
+    const enemySolids = wallsOnly.concat(room.props.map((prop) => [prop.x, prop.y, prop.w, prop.h]));
     for (const e of S.enemies) {
       if (e.dead) continue;
       if (e.type === "boss" && e.phase !== 2 && e.hp <= e.max / 2) { e.phase = 2; e.st = "walk"; e.tm = 0.6; S.cup = { x: e.x, y: e.y, angle: 0, stalled: false, stallFrames: 0, leverX: e.x + (e.x + 36 <= RW - WALL ? 36 : -36), leverY: e.y }; }
@@ -199,7 +293,7 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
         else if (e.tm <= 0) e.st = "walk";
       }
       mx += e.kx; my += e.ky; e.kx *= 0.85; e.ky *= 0.85;
-      moveBox(e, mx * dt, my * dt, e.type === "gull" ? wallsOnly : rects);
+      moveBox(e, mx * dt, my * dt, e.type === "gull" ? wallsOnly : enemySolids);
       if (contactAttack && Math.hypot(p.x - e.x, p.y - e.y) < e.r + p.r - 2 && p.inv <= 0 && !(p.dodgeFrame >= 2 && p.dodgeFrame <= 12) && !S.over) hurt(ux, uy);
     }
     S.enemies = S.enemies.filter((e) => !e.dead);
@@ -211,9 +305,7 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       if (d < 22 + p.r && p.inv <= 0 && !(p.dodgeFrame >= 2 && p.dodgeFrame <= 12) && !S.over) hurt(dx / d, dy / d);
     }
     if (!room.cleared && S.enemies.length === 0) {
-      room.cleared = true; sfx("clear"); S.msg = room.kind === "boss" ? "Big Tilly folds up like a deckchair." : "Quiet again. The doors creak open.";
-      if (S.settings.tide === "slack") S.tide = Math.min(0.95, S.tide + 1 / Object.keys(S.floor.rooms).length);
-      if (room.wantsChest) room.chest = { x: 240, y: 160, opened: false };
+      clearRoom(room);
     }
     for (const s of S.shots) {
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;

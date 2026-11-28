@@ -9,6 +9,10 @@ Run `npm install` and `npm run dev`, then open the local address printed in the 
 
 For the work-in-progress Midway art benchmark, use `?lookdev` and enter the Fair. The crab model is static and the stall is a blockout; neither is a finished production asset.
 
+To try the adult character with the experimental dodge, use `?lookdev&adult` and enter the Fair. The oilskin outfit is still under development; the standard character remains available without `adult`.
+
+The Fair has a stable layout. Find the maintenance pass on a side path to open the locked routes, then leave safely to keep the pass for future dives. The map remembers visited rooms even after defeat.
+
 Claude-voiced characters and the Claude-written Gazette use the server when configured; otherwise the game uses written lines.
 
 Controls: WASD or arrows to walk, E or click to visit someone. In the Fair: tap J or click to swing, hold and release to charge a heavy attack, Space to dash, Tab for your bag, Q to signal the lifeboat. M mutes. The Controls button offers remapping, presets, tide speed, motion and aiming options.

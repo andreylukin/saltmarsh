@@ -14,6 +14,11 @@ You run a small excavation company. By night you go into the Fair yourself. By d
 4. **Greed against safety, everywhere.** The tide, your bag, when to sell, how far to trust your crew.
 5. **A fixed world.** One town, one cast, one map, one calendar, one set of rules, so you can come back and know the place.
 
+## Exploration direction
+Prioritize a connected place the player learns over repeated shop-and-loot runs: blocked routes, discoveries, returning with new access, and meaningful shortcuts. Keep the town and its economy as supporting systems, not the primary measure of progress. Take inspiration from the exploration and backtracking structure of *Metroid*, without copying its characters, settings, art, or level designs. The current slice retains the existing overhead camera; a side-scrolling conversion is not implied.
+
+The first prototype has a stable Fair layout with a maintenance gate on the boss route and a pass on a separate branch. The player must carry the pass out safely to keep it for later dives; a previously secured pass is retained after defeat. Normal encounters can be bypassed, while boss encounters lock the room. This is a first key-and-route experiment, not yet a full ability-driven exploration campaign.
+
 ## World
 - **The Visit:** whatever stopped on the seafront for one night. The town calls the visitors **the Daytrippers**.
 - **The Fair:** Neptune's Wonderland, the old funfair and pier. Only safe to enter at low tide.
@@ -27,7 +32,7 @@ You run a small excavation company. By night you go into the Fair yourself. By d
 Morning: the Gazette moves prices. Day: walk the village, trade, talk, sell to private buyers, upgrade. Night: one dive into the Fair; what you bring back goes to the warehouse. Sleep, and the next paper reports how you did.
 
 ## Systems in the prototype
-- **Dive:** rooms with locked doors until cleared, chests, a boss room, a 4-minute tide, a lifeboat (£15) or walk out through the gate. Die and you keep only the top row of your bag.
+- **Dive:** connected rooms with optional ordinary fights, a locked boss encounter, chests, a 4-minute tide, a lifeboat (£15) or a walk out through the gate. Die and you keep only the top row of your bag.
 - **Bag puzzle:** a Rusty Key ruins the item to its right when you get home; a Backwards Shell "salts" its neighbours (+25% value).
 - **Corn Exchange:** each kind of tripping has a price that drifts toward a fair value that news changes, with daily noise, rival dumping and your own trades (selling pushes down, buying pushes up, with a buy/sell gap so flipping loses money).
 - **Gazette:** each day's event (from a fixed list) plus yesterday's movers, written up by Claude from those facts only.

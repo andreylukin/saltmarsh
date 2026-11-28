@@ -1,0 +1,18 @@
+{
+  "name": "Saltmarsh jacket candidate - benchmark only",
+  "gender": 1,
+  "age": 0.64,
+  "muscle": 0.55,
+  "weight": 0.5,
+  "height": 0.5,
+  "hair": "short04",
+  "facialHair": "stubble",
+  "outfit": "male_casualsuit05",
+  "outfitTint": "#858f78",
+  "shoes": "shoes04",
+  "detail": "low",
+  "rig": "game_lite",
+  "restPose": "A",
+  "animations": true,
+  "weapon": "none"
+}

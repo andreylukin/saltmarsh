@@ -107,6 +107,8 @@ import { normalizeCharacter } from "./character.js";
     card.append(el("h2", "LOW TIDE HOLDINGS"),
       el("p", "Twelve summers ago something stopped on Saltmarsh Bay's seafront for one night. The old funfair has been wrong ever since, and full of trippings: strange things worth real money."),
       el("p", "Run a digging company. By day, work the village and play the Corn Exchange. By night, go into the Fair yourself."));
+    const params = new URLSearchParams(location.search);
+    if (params.has("adult") && !params.has("2d")) card.append(el("p", "Experimental adult model in the Fair. Oilskin is unfinished; appearance choices and preview apply to the standard character only.", "dim"));
     if (meta.company) {
       card.append(el("p", `${meta.company} · day ${meta.day} · £${meta.money}`, "dim"));
       if (normalizeCharacter(meta.character).name) card.append(el("p", `Gleaner: ${normalizeCharacter(meta.character).name}`, "dim"));
@@ -208,7 +210,7 @@ import { normalizeCharacter } from "./character.js";
   function night() {
     window.VILLAGE.stop(); show("dive"); purse();
     if (ac) { fairAudio = createFairAudio(ac); fairAudio.setMuted(meta.muted); }
-    window.DIVE.start({ character: normalizeCharacter(meta.character), night: meta.day, hearts: R.hearts + meta.up.coat, dmg: 1 + meta.up.hook, cols: R.bagCols, rows: R.bagRows + meta.up.bag, onHud: hud, onEnd: results, onBag: bagScreen, onLifeboat: lifeboat });
+    window.DIVE.start({ character: normalizeCharacter(meta.character), maintenancePass: meta.maintenancePass === true, discoveredRooms: meta.discoveredRooms, night: meta.day, hearts: R.hearts + meta.up.coat, dmg: 1 + meta.up.hook, cols: R.bagCols, rows: R.bagRows + meta.up.bag, onHud: hud, onEnd: results, onBag: bagScreen, onLifeboat: lifeboat });
   }
   function hud(S) {
     if (!S) return;
@@ -275,6 +277,9 @@ import { normalizeCharacter } from "./character.js";
   function results(res) {
     if (fairAudio) { fairAudio.dispose(); fairAudio = null; }
     const { kind, bag, cols } = res, { found, lost } = unpackBag(bag, cols, G.ITEMS);
+    if (Array.isArray(res.discoveredRooms)) meta.discoveredRooms = res.discoveredRooms;
+    const newPass = res.exploration?.maintenancePass === true && meta.maintenancePass !== true;
+    if (newPass) meta.maintenancePass = true;
     meta.stock.push(...found);
     const usedVoucher = kind === "lifeboat" && meta.tomVoucher === "available";
     const charge = kind === "lifeboat" && !usedVoucher ? Math.min(R.lifeboatFee, Math.max(0, meta.money)) : 0;
@@ -285,6 +290,8 @@ import { normalizeCharacter } from "./character.js";
     const card = el("div", null, "card");
     card.append(el("h2", { out: "SAFE OUT", lifeboat: "PULLED OUT", dead: "WASHED UP", swept: "THE SEA CAME IN" }[kind]),
       el("p", { out: "You climb back over the gate, pockets clinking.", lifeboat: usedVoucher ? "The lifeboat crew hauls you aboard. Tom's voucher covered the fare." : `The lifeboat crew hauls you aboard. £${charge} for their trouble.`, dead: "You went down in the dark. The lifeboat crew found you at dawn, and only your safe pocket.", swept: "The tide caught you. Half your bag went with it." }[kind]));
+    if (newPass) card.append(el("p", "Maintenance pass secured. You can use it on future dives."));
+    if (res.exploration?.passLost) card.append(el("p", "The maintenance pass was lost. Find it again on your next dive."));
     if (!saved) {
       const warning = el("p", `Your dive result${usedVoucher ? " and voucher use" : ""} could not be saved and may be lost if you reload.`, "dim"); warning.setAttribute("role", "alert");
       const retry = button("Retry save", "btn ghost", () => { if (!save()) warning.textContent = `Still unable to save your dive result${usedVoucher ? " and voucher use" : ""}. Please try again.`; });
