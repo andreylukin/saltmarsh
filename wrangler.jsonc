@@ -5,8 +5,8 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "build": { "command": "node scripts/site.mjs" },
-  // Once saltmarsh.app is a zone on this account: "routes": [{ "pattern": "saltmarsh.app", "custom_domain": true }]
-  "workers_dev": true,
+  "routes": [{ "pattern": "saltmarsh.app", "custom_domain": true }],
+  "workers_dev": false,
   "vars": {
     // The OpenRouter model that voices the town. anthropic/claude-haiku-5.5 is far cheaper.
     "MODEL": "anthropic/claude-opus-5.5"
