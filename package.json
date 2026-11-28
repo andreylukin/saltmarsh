@@ -5,7 +5,7 @@
   "description": "Run an excavation company in a haunted seaside funfair.",
   "scripts": {
     "smoke": "node tests/smoke.cjs",
-    "test:worker": "node tests/worker.mjs",
+    "test:worker": "node scripts/site.mjs && node tests/worker.mjs",
     "deploy": "npx wrangler@4.169.0 deploy"
   },
   "devDependencies": {

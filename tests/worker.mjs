@@ -2,13 +2,9 @@
 // Then the game in a browser against a local server that runs the Worker, to check the page's Claude calls reach it.
 // Usage: node tests/worker.mjs
 import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import worker from "../worker/index.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../prototype");
 const TEAM = "https://test-team.cloudflareaccess.com", AUD = "test-aud";
 const env = { ANTHROPIC_API_KEY: "test-key", TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, MODEL: "claude-opus-5-5" };
 let failed = 0;
@@ -66,13 +62,14 @@ check((await call({ body: { messages: [{ role: "user", content: "a" }, { role: "
 check((await call({ body: { messages: [{ role: "user", content: "x".repeat(16001) }] } })).status === 400, "too long: 400");
 check((await call({ body: { messages: [{ role: "system", content: "x" }] } })).status === 400, "other roles: 400");
 check((await call({ method: "GET" })).status === 405, "GET: 405");
-check((await call({ path: "/elsewhere" })).status === 404, "other paths: 404");
+check((await call({ path: "/elsewhere", method: "GET" })).status === 404, "other paths: 404");
+{ const res = await worker.fetch(new Request("https://saltmarsh.app/"), env); check(res.status === 200 && (await res.text()).includes("claude-shim.js"), "serves the game at /"); }
 reply = () => ({ status: 200, body: { id: "m", type: "message", role: "assistant", model: "x", content: [], stop_reason: "refusal", usage: { input_tokens: 1, output_tokens: 0 } } });
 check((await call()).status === 502, "refusal: 502, the game uses its own line");
 reply = () => ({ status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "bad" } } });
 check((await call()).status === 502, "API error: 502");
 
-// The game in a browser, served the way Cloudflare would: files from prototype/, /api/sample through the Worker,
+// The game in a browser, every request through the Worker,
 // with the Access token added as Access would.
 reply = (body) => {
   const prompt = JSON.stringify(body.messages);
@@ -81,14 +78,10 @@ reply = (body) => {
 };
 const server = http.createServer(async (q, res) => {
   const url = new URL(q.url, "http://local");
-  if (url.pathname === "/api/sample") {
-    const chunks = []; for await (const c of q) chunks.push(c);
-    const out = await worker.fetch(new Request(`https://saltmarsh.app${url.pathname}`, { method: q.method, headers: { ...q.headers, "cf-access-jwt-assertion": await token() }, body: Buffer.concat(chunks) }), env);
-    res.writeHead(out.status, { "content-type": "application/json" }); return res.end(await out.text());
-  }
-  const file = path.join(root, url.pathname === "/" ? "index.html" : url.pathname);
-  if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : "text/html" }); res.end(fs.readFileSync(file));
+  const chunks = []; for await (const c of q) chunks.push(c);
+  const body = q.method === "GET" || q.method === "HEAD" ? undefined : Buffer.concat(chunks);
+  const out = await worker.fetch(new Request(`https://saltmarsh.app${url.pathname}`, { method: q.method, headers: { ...q.headers, "cf-access-jwt-assertion": await token() }, body }), env);
+  res.writeHead(out.status, { "content-type": out.headers.get("content-type") || "text/plain" }); res.end(Buffer.from(await out.arrayBuffer()));
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const { chromium } = createRequire(import.meta.url)("playwright");

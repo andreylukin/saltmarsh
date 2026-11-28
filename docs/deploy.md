@@ -1,7 +1,7 @@
 # Deploy on Cloudflare, behind Google sign-in
 
-One Worker serves the game at **https://saltmarsh.app**: Cloudflare serves the files in `prototype/`, and
-`worker/index.js` answers `POST /api/sample`, the game's Claude calls, with the Anthropic API key kept on the server.
+One Worker serves the game, today at **https://saltmarsh.andreylukin.workers.dev** and at **https://saltmarsh.app** once
+that domain is on Cloudflare. `worker/index.js` serves the files in `prototype/` (bundled by `scripts/site.mjs`) and answers `POST /api/sample`, the game's Claude calls, with the Anthropic API key kept on the server.
 Cloudflare Access sits in front of everything and lets in only the Google accounts you list. The Worker also checks
 Access's signed token before it spends the key.
 
@@ -25,7 +25,9 @@ set `MODEL` in `wrangler.jsonc` to `claude-haiku-5-5` to pay about a fortieth as
    npx wrangler@4.169.0 login
    npm run deploy
    ```
-   This creates the Worker `saltmarsh` and puts it on `saltmarsh.app` (no `workers.dev` address).
+   This creates the Worker `saltmarsh`. For saltmarsh.app, uncomment `routes` in `wrangler.jsonc` and set
+   `workers_dev` to false. A first deploy should have no address until step 4 is done (deploy with `workers_dev`
+   false, then turn it on).
 4. **Lock it.** Workers & Pages > saltmarsh > Access > Protect this Worker behind Access > All traffic. That covers
    every address the Worker has. Then in Zero Trust > Access > Applications, edit the new application:
    - Policy: Allow, Include, Emails: your Google address (and anyone else's you want to let in).

@@ -1,12 +1,12 @@
-// Low Tide Holdings on Cloudflare: the game's files as static assets, plus worker/index.js for Claude.
+// Low Tide Holdings on Cloudflare: worker/index.js serves the game (bundled by scripts/site.mjs) and its Claude route.
 // Sign-in is Cloudflare Access on this Worker, with Google as the login method. Setup: docs/deploy.md.
 {
   "name": "saltmarsh",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./prototype" },
-  "routes": [{ "pattern": "saltmarsh.app", "custom_domain": true }],
-  "workers_dev": false,
+  "build": { "command": "node scripts/site.mjs" },
+  // Once saltmarsh.app is a zone on this account: "routes": [{ "pattern": "saltmarsh.app", "custom_domain": true }]
+  "workers_dev": true,
   "vars": {
     // The model that voices the town. claude-haiku-5-5 costs about a fortieth as much.
     "MODEL": "claude-opus-5-5"
