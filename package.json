@@ -4,9 +4,15 @@
   "private": true,
   "description": "Run an excavation company in a haunted seaside funfair.",
   "scripts": {
-    "smoke": "node tests/smoke.cjs"
+    "smoke": "node tests/smoke.cjs",
+    "test:worker": "node tests/worker.mjs",
+    "deploy": "npx wrangler@4.169.0 deploy"
   },
   "devDependencies": {
     "playwright": "1.63.0"
+  },
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
   }
 }

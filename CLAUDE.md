@@ -8,10 +8,11 @@ Read `docs/design.md` first.
 - Original world only. *Roadside Picnic* inspired the idea and is under copyright: never use its title, names, characters, artifacts or text. Don't use the S.T.A.L.K.E.R. name.
 - Keep in-game text short. The player dislikes walls of text.
 - 1979 English seaside voice. Money in pounds.
-- After any change, run `npm run smoke` and fix what it reports.
+- After any change, run `npm run smoke` and `npm run test:worker` and fix what they report.
 
 ## Layout
-- `prototype/`: plain JS and canvas, no build step. Script order in `index.html` matters: data, world, dive, divedraw, shop, market, village, main.
+- `prototype/`: plain JS and canvas, no build step. Script order in `index.html` matters: claude-shim, data, world, dive, divedraw, shop, market, village, main.
+- `worker/`: the Cloudflare Worker (Claude calls, Access token check); `prototype/claude-shim.js` points the game's Claude calls at it outside claude.ai. Deploy: `docs/deploy.md`.
 - `docs/design.md`: the design.
 - `tests/smoke.cjs`: headless play-through.
 

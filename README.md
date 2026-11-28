@@ -16,9 +16,13 @@ Round 1 prototype: village square, Corn Exchange with moving prices, the morning
 
 Next: your explorer crew (hiring, levels, loyalty, betrayal). See `docs/design.md`.
 
+## Deploy
+https://saltmarsh.app, behind Google sign-in via Cloudflare Access: see `docs/deploy.md`.
+
 ## Test
 ```
 npm install
 npm run smoke
+npm run test:worker
 ```
-This plays a full day headless with Playwright (Chromium: `npx playwright install chromium`) and fails on any page error.
+`smoke` plays a full day headless with Playwright (Chromium: `npx playwright install chromium`) and fails on any page error. `test:worker` checks the Cloudflare Worker and its sign-in check offline.
