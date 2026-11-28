@@ -1,12 +1,12 @@
 # Deploy on Cloudflare, behind Google sign-in
 
 One Worker serves the game, today at **https://saltmarsh.andreylukin.workers.dev** and at **https://saltmarsh.app** once
-that domain is on Cloudflare. `worker/index.js` serves the files in `prototype/` (bundled by `scripts/site.mjs`) and answers `POST /api/sample`, the game's Claude calls, with the Anthropic API key kept on the server.
+that domain is on Cloudflare. `worker/index.js` serves the files in `prototype/` (bundled by `scripts/site.mjs`) and answers `POST /api/sample`, the game's Claude calls, through OpenRouter, with the OpenRouter key kept on the server.
 Cloudflare Access sits in front of everything and lets in only the Google accounts you list. The Worker also checks
 Access's signed token before it spends the key.
 
-Cost: Zero Trust is free up to 50 users. Claude is billed to your Anthropic key (Opus 5.5 at low effort by default;
-set `MODEL` in `wrangler.jsonc` to `claude-haiku-5-5` to pay about a fortieth as much).
+Cost: Zero Trust is free up to 50 users. Claude is billed to your OpenRouter key (Opus 5.5 by default;
+set `MODEL` in `wrangler.jsonc` to `anthropic/claude-haiku-5.5` to pay far less).
 
 ## Once
 
@@ -35,7 +35,7 @@ set `MODEL` in `wrangler.jsonc` to `claude-haiku-5-5` to pay about a fortieth as
    - Copy its Application Audience (AUD) tag.
 5. **Secrets.**
    ```sh
-   npx wrangler@4.169.0 secret put ANTHROPIC_API_KEY   # a key from a Console workspace with a monthly spend limit
+   npx wrangler@4.169.0 secret put OPENROUTER_API_KEY  # an OpenRouter key, ideally with a credit limit
    npx wrangler@4.169.0 secret put TEAM_DOMAIN          # https://<team>.cloudflareaccess.com
    npx wrangler@4.169.0 secret put POLICY_AUD           # the AUD tag from step 4
    ```
