@@ -2,11 +2,27 @@
 // Then the game in a browser against a local server that runs the Worker, to check the page's Claude calls reach it.
 // Usage: node tests/worker.mjs
 import http from "node:http";
+import fs from "node:fs/promises";
 import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import worker from "../worker/index.js";
 
 const TEAM = "https://test-team.cloudflareaccess.com", AUD = "test-aud";
-const env = { OPENROUTER_API_KEY: "test-key", TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, MODEL: "anthropic/claude-opus-5.5" };
+const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const assets = {
+  async fetch(request) {
+    const pathname = new URL(request.url).pathname;
+    const file = pathname === "/" ? "index.html" : pathname.slice(1);
+    if (!file || file.includes("..")) return new Response("Not found", { status: 404 });
+    try {
+      const body = await fs.readFile(path.join(dist, file));
+      return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": types[path.extname(file)] || "application/octet-stream" } });
+    } catch (_) { return new Response("Not found", { status: 404 }); }
+  },
+};
+const env = { OPENROUTER_API_KEY: "test-key", TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, MODEL: "anthropic/claude-opus-5.5", ASSETS: assets };
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
 

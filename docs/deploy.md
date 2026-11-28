@@ -1,7 +1,7 @@
 # Deploy on Cloudflare, behind Google sign-in
 
 One Worker serves the game, today at **https://saltmarsh.andreylukin.workers.dev** and at **https://saltmarsh.app** once
-that domain is on Cloudflare. `worker/index.js` serves the files in `prototype/` (bundled by `scripts/site.mjs`) and answers `POST /api/sample`, the game's Claude calls, through OpenRouter, with the OpenRouter key kept on the server.
+that domain is on Cloudflare. Vite builds `prototype/` into static Worker assets; `worker/index.js` answers `POST /api/sample`, the game's Claude calls, through OpenRouter, with the OpenRouter key kept on the server.
 Cloudflare Access sits in front of everything and lets in only the Google accounts you list. The Worker also checks
 Access's signed token before it spends the key.
 

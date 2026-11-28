@@ -1,9 +1,8 @@
-// Low Tide Holdings on Cloudflare. This Worker serves the game's files (prototype/, bundled into site.js by
-// scripts/site.mjs) and one more route, POST /api/sample: lines for Claude to voice, with the API key kept here. Cloudflare Access (Google
+// Low Tide Holdings on Cloudflare. Static assets hold the game; this Worker owns POST /api/sample: lines for Claude
+// to voice, with the API key kept here. Cloudflare Access (Google
 // sign-in) stands in front of everything; this route also checks Access's signed token, so the key can't be spent
 // if Access is ever switched off. Setup: docs/deploy.md.
 import { verifyAccess } from "./access.js";
-import site from "./site.js";
 
 const MAX_TURNS = 24, MAX_CHARS = 16000;
 const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -23,11 +22,7 @@ function clean(list) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (path !== "/api/sample") {
-      const file = site[path === "/index.html" ? "/" : path];
-      if (!file || (request.method !== "GET" && request.method !== "HEAD")) return new Response("Not found", { status: 404 });
-      return new Response(request.method === "HEAD" ? null : file.body, { headers: { "content-type": file.type, "cache-control": "no-cache" } });
-    }
+    if (path !== "/api/sample") return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found", { status: 404 });
     if (request.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST" } });
     if (!env.OPENROUTER_API_KEY || !env.TEAM_DOMAIN || !env.POLICY_AUD) return json({ error: "Claude isn't set up here." }, 503);
     if (!(await verifyAccess(request.headers.get("cf-access-jwt-assertion"), env))) return json({ error: "Not signed in." }, 401);
