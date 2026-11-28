@@ -8,8 +8,8 @@
   // Once saltmarsh.app is a zone on this account: "routes": [{ "pattern": "saltmarsh.app", "custom_domain": true }]
   "workers_dev": true,
   "vars": {
-    // The model that voices the town. claude-haiku-5-5 costs about a fortieth as much.
-    "MODEL": "claude-opus-5-5"
+    // The OpenRouter model that voices the town. anthropic/claude-haiku-5.5 is far cheaper.
+    "MODEL": "anthropic/claude-opus-5.5"
   }
-  // Secrets (npx wrangler secret put <NAME>): ANTHROPIC_API_KEY, TEAM_DOMAIN, POLICY_AUD.
+  // Secrets (npx wrangler secret put <NAME>): OPENROUTER_API_KEY, TEAM_DOMAIN, POLICY_AUD.
 }

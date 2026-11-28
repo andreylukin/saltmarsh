@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import worker from "../worker/index.js";
 
 const TEAM = "https://test-team.cloudflareaccess.com", AUD = "test-aud";
-const env = { ANTHROPIC_API_KEY: "test-key", TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, MODEL: "claude-opus-5-5" };
+const env = { OPENROUTER_API_KEY: "test-key", TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, MODEL: "anthropic/claude-opus-5.5" };
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
 
@@ -23,12 +23,13 @@ async function token(claims = {}, key = pair.privateKey) {
 
 // Fake network: the certs URL and Claude's Messages API. `reply` decides what Claude says.
 const sent = [];
-let reply = () => ({ status: 200, body: { id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: "Fake line." }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } });
+const ok = (text, finish_reason = "stop") => ({ status: 200, body: { id: "gen_1", choices: [{ message: { role: "assistant", content: text }, finish_reason }] } });
+let reply = () => ok("Fake line.");
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const req = new Request(input, init), url = new URL(req.url);
   if (url.href === `${TEAM}/cdn-cgi/access/certs`) return Response.json({ keys: [jwk] });
-  if (url.hostname === "api.anthropic.com" && url.pathname === "/v1/messages") {
+  if (url.hostname === "openrouter.ai" && url.pathname === "/api/v1/chat/completions") {
     const body = await req.json(); sent.push({ body, headers: Object.fromEntries(req.headers) });
     const r = reply(body); return Response.json(r.body, { status: r.status, headers: { "request-id": "req_test" } });
   }
@@ -46,17 +47,16 @@ const call = async (opts = {}) => {
 let r = await call();
 check(r.status === 200 && r.body.text === "Fake line.", "a signed-in request gets Claude's line");
 const s = sent.at(-1);
-check(s.body.model === "claude-opus-5-5" && s.body.output_config?.effort === "low" && s.body.fallbacks === "default", "Opus 5.5, low effort, refusal fallbacks on");
-check(String(s.headers["anthropic-beta"]).includes("server-side-fallback-2026-07-01"), "fallback beta header sent");
+check(s.body.model === "anthropic/claude-opus-5.5" && s.headers.authorization === "Bearer test-key", "Opus 5.5 via OpenRouter with the key");
 check(!("temperature" in s.body) && s.body.messages.length === 1, "no sampling params; messages passed through");
-r = await call({ env: { ...env, MODEL: "claude-haiku-5-5" } });
-check(r.status === 200 && sent.at(-1).body.model === "claude-haiku-5-5" && !("fallbacks" in sent.at(-1).body), "MODEL var switches model; no fallbacks where unsupported");
+r = await call({ env: { ...env, MODEL: "anthropic/claude-haiku-5.5" } });
+check(r.status === 200 && sent.at(-1).body.model === "anthropic/claude-haiku-5.5", "MODEL var switches model");
 check((await call({ token: null })).status === 401, "no Access token: 401");
 check((await call({ token: await token({}, other.privateKey) })).status === 401, "token signed by another key: 401");
 check((await call({ token: await token({ aud: ["someone-else"] }) })).status === 401, "token for another app: 401");
 check((await call({ token: await token({ exp: Math.floor(Date.now() / 1000) - 1 }) })).status === 401, "expired token: 401");
 check((await call({ token: await token({ iss: "https://evil.cloudflareaccess.com" }) })).status === 401, "token from another team: 401");
-check((await call({ env: { ...env, ANTHROPIC_API_KEY: "" } })).status === 503, "no API key set: 503");
+check((await call({ env: { ...env, OPENROUTER_API_KEY: "" } })).status === 503, "no API key set: 503");
 check((await call({ headers: { "content-type": "text/plain" } })).status === 415, "non-JSON body: 415");
 check((await call({ body: { messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }] } })).status === 400, "ending on an assistant turn (prefill): 400");
 check((await call({ body: { messages: [{ role: "user", content: "x".repeat(16001) }] } })).status === 400, "too long: 400");
@@ -64,9 +64,9 @@ check((await call({ body: { messages: [{ role: "system", content: "x" }] } })).s
 check((await call({ method: "GET" })).status === 405, "GET: 405");
 check((await call({ path: "/elsewhere", method: "GET" })).status === 404, "other paths: 404");
 { const res = await worker.fetch(new Request("https://saltmarsh.app/"), env); check(res.status === 200 && (await res.text()).includes("claude-shim.js"), "serves the game at /"); }
-reply = () => ({ status: 200, body: { id: "m", type: "message", role: "assistant", model: "x", content: [], stop_reason: "refusal", usage: { input_tokens: 1, output_tokens: 0 } } });
+reply = () => ok("", "content_filter");
 check((await call()).status === 502, "refusal: 502, the game uses its own line");
-reply = () => ({ status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "bad" } } });
+reply = () => ({ status: 400, body: { error: { message: "bad" } } });
 check((await call()).status === 502, "API error: 502");
 
 // The game in a browser, every request through the Worker,
@@ -74,7 +74,7 @@ check((await call()).status === 502, "API error: 502");
 reply = (body) => {
   const prompt = JSON.stringify(body.messages);
   const text = prompt.includes("Saltmarsh Gazette") ? '{"headline": "FAKE TIDE SHOCK", "body": "Fake story. Fake gossip."}' : "Fake Marge says hello.";
-  return { status: 200, body: { id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } };
+  return ok(text);
 };
 const server = http.createServer(async (q, res) => {
   const url = new URL(q.url, "http://local");
