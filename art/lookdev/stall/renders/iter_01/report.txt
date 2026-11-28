@@ -1,0 +1,21 @@
+GEOMETRY CHECK: 1 errors, 0 warnings
+  overall size (m): (2.400, 1.365, 2.450)  parts: 16  contact tol: 0.0037
+  [ERROR] FLOATING: [Fascia] is not connected to the main body. Closest gap 0.0100 m between Fascia (center (0.000, -0.660, 2.250)) and Roof.
+  [INFO] Contacts: Back-Side_L embedded 0.020 m; Back-Side_R embedded 0.020 m; Counter-Front flush; Counter-Post_L flush; Counter-Side_L embedded 0.020 m; Counter-Post_R flush; Counter-Side_R embedded 0.020 m; Front-Post_L embedded 0.023 m; Front-Side_L embedded 0.027 m; Front-Post_R embedded 0.023 m; Front-Side_R embedded 0.027 m; Front-Panel_00 flush; Front-Panel_01 flush; Front-Panel_02 flush; Front-Panel_03 flush; Front-Panel_04 flush; Front-Panel_05 flush; Front-Panel_06 flush; Post_L-Side_L flush; Post_L-Roof flush; Post_R-Side_R flush; Post_R-Roof flush
+  objects:
+    Back: dims (2.200, 0.060, 1.900) verts 56 faces 54 islands 1
+    Counter: dims (2.200, 0.650, 0.080) verts 56 faces 54 islands 1
+    Front: dims (2.150, 0.060, 0.780) verts 56 faces 54 islands 1
+    Post_L: dims (0.090, 0.090, 2.350) verts 56 faces 54 islands 1
+    Side_L: dims (0.060, 1.160, 0.820) verts 56 faces 54 islands 1
+    Post_R: dims (0.090, 0.090, 2.350) verts 56 faces 54 islands 1
+    Side_R: dims (0.060, 1.160, 0.820) verts 56 faces 54 islands 1
+    Roof: dims (2.400, 1.350, 0.100) verts 56 faces 54 islands 1
+    Fascia: dims (2.330, 0.060, 0.180) verts 56 faces 54 islands 1
+    Panel_00: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1
+    Panel_01: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1
+    Panel_02: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1
+    Panel_03: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1
+    Panel_04: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1
+    Panel_05: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1
+    Panel_06: dims (0.015, 0.015, 0.690) verts 56 faces 54 islands 1

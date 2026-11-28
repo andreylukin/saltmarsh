@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+import { chromium } from "playwright";
+
+const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
+await server.listen();
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ status: 200, body: "" }));
+  await page.addInitScript(() => { window.claude = { use: async () => null }; });
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?2d`);
+  const key = "lowtide-holdings-2";
+  const data = { v: 2, company: "Salt Co", money: 7, day: 2, stock: [], tomVoucher: "available", tomFairTalk: { choice: "open", day: 1 } };
+  await page.evaluate(({ key, data }) => localStorage.setItem(key, JSON.stringify(data)), { key, data });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await page.getByRole("button", { name: "Out into the square" }).click();
+  const b = await page.locator("#town").boundingBox();
+  await page.mouse.click(b.x + 240 / 480 * b.width, b.y + 305 / 320 * b.height);
+  await page.getByRole("button", { name: "Go in", exact: true }).click();
+  await page.waitForFunction(() => window.DIVE?.S?.bag);
+  await page.locator("#outBtn").click();
+  await page.evaluate(() => { window.originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw Error("storage unavailable"); }; });
+  await page.getByRole("button", { name: "Signal (use voucher)" }).click();
+  await page.getByRole("alert").getByText("Your dive result and voucher use could not be saved and may be lost if you reload.").waitFor();
+  const beforeRetry = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
+  assert.equal(beforeRetry.tomVoucher, "available"); assert.equal(beforeRetry.day, 2);
+  await page.getByRole("button", { name: "Retry save" }).click();
+  await page.getByRole("alert").getByText("Still unable to save your dive result and voucher use. Please try again.").waitFor();
+  await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; });
+  await page.getByRole("button", { name: "Retry save" }).click();
+  await page.getByRole("alert").getByText("Dive result saved.").waitFor();
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
+  assert.equal(saved.tomVoucher, "spent"); assert.equal(saved.day, 3); assert.equal(saved.money, 7);
+  await page.reload();
+  const reloaded = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
+  assert.equal(reloaded.tomVoucher, "spent"); assert.equal(reloaded.day, 3);
+  console.log("Failed dive-result save warning and successful retry passed");
+} finally { await browser.close(); await server.close(); }

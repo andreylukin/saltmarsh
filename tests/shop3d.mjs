@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+import { chromium } from "playwright";
+
+const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
+await server.listen();
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader"] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  page.setDefaultTimeout(8000);
+  const errors = []; page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "warning" || message.type() === "error") console.log(message.text()); });
+  await page.addInitScript(() => { window.claude = { use: async () => null }; });
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, body: "" }));
+  const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+  await page.goto(url);
+  await page.evaluate(() => localStorage.setItem("lowtide-holdings-2", JSON.stringify({ v: 2, company: "Test Salvage", money: 60, day: 1, stock: [{ key: "coin", salted: false }] })));
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await page.getByRole("button", { name: "Out into the square" }).click();
+  const box = await page.locator("#town").boundingBox();
+  await page.mouse.click(box.x + box.width * 75 / 480, box.y + box.height * 165 / 320);
+  await page.getByRole("heading", { name: "YOUR OFFICE" }).waitFor();
+  await page.getByRole("button", { name: "Invite private buyers" }).click();
+  const controls = page.getByRole("region", { name: "Shop controls" });
+  await controls.waitFor();
+  await controls.getByRole("spinbutton", { name: "Display 1 price in pounds" }).fill("1");
+  await controls.getByRole("button", { name: "Set price" }).first().click();
+  const customer = controls.locator("button[aria-pressed]").first();
+  await customer.waitFor({ timeout: 20000 });
+  await customer.click();
+  await controls.getByRole("button", { name: "Sell for £1" }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("lowtide-holdings-2")).money === 61);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("lowtide-holdings-2")));
+  assert.equal(saved.stock.length, 0, "sold item is removed when money is saved");
+  assert.ok(saved.ledger.coin.length, "customer reaction is saved");
+  await controls.getByRole("button", { name: "Close shop" }).click();
+  await page.locator("#village:not([hidden])").waitFor();
+  assert.deepEqual(errors, []);
+  console.log("3D shop sale and save integration passed");
+} finally { await browser.close(); await server.close(); }

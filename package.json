@@ -4,16 +4,32 @@
   "private": true,
   "description": "Run an excavation company in a haunted seaside funfair.",
   "scripts": {
-    "build": "vite build",
+    "build": "node scripts/check-assets.mjs && vite build",
     "dev": "vite",
+    "assets": "node scripts/assets.mjs",
+    "test:assets": "node tests/assets.mjs",
+    "test:animation": "node tests/player-animation.mjs",
+    "test:character": "node tests/character.mjs && node tests/character-preview.mjs",
+    "test:tom": "node tests/tom-fair-talk.mjs && node tests/tom-voucher.mjs && node tests/lifeboat-pricing.mjs && node tests/lifeboat-save-failure.mjs",
+    "test:sim": "node tests/dive-sim.mjs && node tests/enemy-contact.mjs && node tests/enemy-projectiles.mjs && node tests/knockback.mjs && node tests/rules.mjs && node tests/shop-sim.mjs && node tests/realtime-shop-sim.mjs && node tests/combat-assist.mjs && node tests/day-economy.mjs && node tests/crew-rules.mjs",
+    "test:input": "node tests/heavy-input.cjs && node tests/mouse-input.cjs && node tests/mouse-menu.mjs && node tests/menu-input.mjs && node tests/bag-controls.mjs && node tests/mouse-navigation.mjs && node tests/save-migration.mjs && node tests/save-migration-write-failure.mjs && node tests/save-warning.mjs && node tests/save-corrupt-protection.mjs && node tests/save-read-failure.mjs && node tests/shop-overlay.mjs && node tests/shop3d.mjs && node tests/shop-legacy-interruption.mjs && node tests/dive-pause.mjs",
+    "test:visual": "node tests/enemy-visual.mjs && node tests/cup-hazard.mjs && node tests/tide-visual.mjs && node tests/fair-props.mjs && node tests/fairground-atmosphere.mjs && node tests/combat-effects.mjs && node tests/tide-clock.mjs && node tests/dive-hud.mjs && node tests/fair-audio.mjs && node tests/shop-scene.mjs && node tests/shop-presentation.mjs && node tests/lookdev.mjs && node tests/lookdev-framing.mjs && node tests/fullscreen.mjs",
     "smoke": "node tests/smoke.cjs",
     "test:worker": "npm run build && node tests/worker.mjs",
+    "test:production": "npm run test:assets && npm run test:animation && npm run test:character && npm run test:tom && npm run test:sim && npm run test:input && npm run test:visual && npm run smoke && npm run test:worker",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0",
     "playwright": "1.63.0",
     "vite": "8.3.8",
     "wrangler": "4.169.0"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "three": "0.187.0"
+  }
 }

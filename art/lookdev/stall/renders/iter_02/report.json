@@ -1,0 +1,541 @@
+{
+  "objects": {
+    "Back": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.250489248,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        2.2,
+        0.06,
+        1.9
+      ],
+      "islands": 1
+    },
+    "Counter": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.114181477,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        2.2,
+        0.65,
+        0.08
+      ],
+      "islands": 1
+    },
+    "Front": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.10039698,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        2.15,
+        0.06,
+        0.78
+      ],
+      "islands": 1
+    },
+    "Post_L": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.018846475,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.09,
+        0.09,
+        2.35
+      ],
+      "islands": 1
+    },
+    "Side_L": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.056920212,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.06,
+        1.16,
+        0.82
+      ],
+      "islands": 1
+    },
+    "Post_R": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.018846475,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.09,
+        0.09,
+        2.35
+      ],
+      "islands": 1
+    },
+    "Side_R": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.056920212,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.06,
+        1.16,
+        0.82
+      ],
+      "islands": 1
+    },
+    "Roof": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.323712523,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        2.4,
+        1.35,
+        0.1
+      ],
+      "islands": 1
+    },
+    "Fascia": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.027766974,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        2.33,
+        0.06,
+        0.2
+      ],
+      "islands": 1
+    },
+    "Panel_00": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    },
+    "Panel_01": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    },
+    "Panel_02": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    },
+    "Panel_03": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    },
+    "Panel_04": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    },
+    "Panel_05": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    },
+    "Panel_06": {
+      "verts": 56,
+      "faces": 54,
+      "open_boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "loose_verts": 0,
+      "loose_edges": 0,
+      "degenerate_faces": 0,
+      "ngons": 0,
+      "closed": true,
+      "volume": 0.000151894,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        0.015,
+        0.015,
+        0.69
+      ],
+      "islands": 1
+    }
+  },
+  "errors": [],
+  "warnings": [],
+  "info": [
+    "Contacts: Back-Side_L embedded 0.020 m; Back-Side_R embedded 0.020 m; Counter-Front flush; Counter-Post_L flush; Counter-Side_L embedded 0.020 m; Counter-Post_R flush; Counter-Side_R embedded 0.020 m; Front-Post_L embedded 0.023 m; Front-Side_L embedded 0.027 m; Front-Post_R embedded 0.023 m; Front-Side_R embedded 0.027 m; Front-Panel_00 flush; Front-Panel_01 flush; Front-Panel_02 flush; Front-Panel_03 flush; Front-Panel_04 flush; Front-Panel_05 flush; Front-Panel_06 flush; Post_L-Side_L flush; Post_L-Roof flush; Post_R-Side_R flush; Post_R-Roof flush; Roof-Fascia embedded 0.010 m"
+  ],
+  "units": "m",
+  "overall": {
+    "min": [
+      -1.2000000476837158,
+      -0.6899999976158142,
+      0.0
+    ],
+    "max": [
+      1.2000000476837158,
+      0.675000011920929,
+      2.450000047683716
+    ],
+    "size": [
+      2.4000000953674316,
+      1.3650000095367432,
+      2.450000047683716
+    ],
+    "contact_tolerance": 0.0036913040066238957,
+    "parts": 16
+  },
+  "contacts": [
+    {
+      "a": "Back",
+      "b": "Side_L",
+      "depth": 0.019999980926513672,
+      "expected": false
+    },
+    {
+      "a": "Back",
+      "b": "Side_R",
+      "depth": 0.019999980926513672,
+      "expected": false
+    },
+    {
+      "a": "Counter",
+      "b": "Front",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Counter",
+      "b": "Post_L",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Counter",
+      "b": "Side_L",
+      "depth": 0.019999980926513672,
+      "expected": false
+    },
+    {
+      "a": "Counter",
+      "b": "Post_R",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Counter",
+      "b": "Side_R",
+      "depth": 0.019999980926513672,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Post_L",
+      "depth": 0.02265685796737671,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Side_L",
+      "depth": 0.027343153953552246,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Post_R",
+      "depth": 0.02265685796737671,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Side_R",
+      "depth": 0.027343153953552246,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_00",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_01",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_02",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_03",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_04",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_05",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Front",
+      "b": "Panel_06",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Post_L",
+      "b": "Side_L",
+      "depth": 0.003000020980834961,
+      "expected": false
+    },
+    {
+      "a": "Post_L",
+      "b": "Roof",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Post_R",
+      "b": "Side_R",
+      "depth": 0.003000020980834961,
+      "expected": false
+    },
+    {
+      "a": "Post_R",
+      "b": "Roof",
+      "depth": 0.0,
+      "expected": false
+    },
+    {
+      "a": "Roof",
+      "b": "Fascia",
+      "depth": 0.009999752044677734,
+      "expected": false
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 0
+  }
+}

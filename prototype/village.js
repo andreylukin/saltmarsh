@@ -1,7 +1,7 @@
 // The village square: walk around, visit buildings, talk to people (voiced by Claude, facts from the game).
 (function () {
   const W = window.WORLD, RW = 480, RH = 320;
-  let cv, ctx, raf = 0, last = 0, S = null, opts = null, keys = new Set(), unbind = [];
+  let cv, ctx, raf = 0, last = 0, S = null, opts = null, input = null, unbind = [];
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const circle = (x, y, r, f) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = f; ctx.fill(); };
   const font = (px, w = 700) => `${w} ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
@@ -53,8 +53,9 @@
   }
 
   function update(dt) {
-    const p = S.p, k = (c) => keys.has(c);
-    let ix = (k("ArrowRight") || k("KeyD") ? 1 : 0) - (k("ArrowLeft") || k("KeyA") ? 1 : 0), iy = (k("ArrowDown") || k("KeyS") ? 1 : 0) - (k("ArrowUp") || k("KeyW") ? 1 : 0);
+    const p = S.p, intent = input.poll();
+    let ix = intent.move.x, iy = intent.move.y;
+    if (intent.pressed.interact && S.near) { visit(S.near); return; }
     const l = Math.hypot(ix, iy); if (l) { ix /= l; iy /= l; p.fx = ix; p.fy = iy; S.path = null; }
     let sp = 95 * dt;
     if (S.goal) {
@@ -96,7 +97,7 @@
     circle(p.x, p.y, 8, "#2b3242"); circle(p.x, p.y - 3, 4.5, "#efe7d6"); circle(p.x - p.fy * 7, p.y + p.fx * 7, 2.5, "#ffd23f");
     const g = ctx.createRadialGradient(240, 160, 120, 240, 160, 330); g.addColorStop(0, "rgba(6,9,15,0)"); g.addColorStop(1, "rgba(6,9,15,.45)"); ctx.fillStyle = g; ctx.fillRect(0, 0, RW, RH);
     const n = S.near || S.hover;
-    if (n) { const label = (S.near ? "E: " : "") + (n.kind === "building" && n.id === "gate" ? "Into the Fair (ends the day)" : n.name); ctx.font = font(12); const w = ctx.measureText(label).width + 12; ctx.fillStyle = "rgba(11,16,24,.85)"; ctx.fillRect(n.x - w / 2, n.y - 30, w, 16); ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, n.x, n.y - 22); }
+    if (n) { const label = (S.near ? "Interact: " : "") + (n.kind === "building" && n.id === "gate" ? "Into the Fair (ends the day)" : n.name); ctx.font = font(12); const w = ctx.measureText(label).width + 12; ctx.fillStyle = "rgba(11,16,24,.85)"; ctx.fillRect(n.x - w / 2, n.y - 30, w, 16); ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, n.x, n.y - 22); }
   }
   function person(p, t) {
     const bob = Math.sin(t / 400 + p.x) * 0.8;
@@ -107,7 +108,7 @@
     if (p.hat === "cap") { ctx.fillStyle = "#4a4f57"; ctx.fillRect(p.x - 5, p.y - 9 + bob, 10, 3); }
   }
 
-  function visit(t) { if (!S || S.paused) return; S.paused = true; keys.clear(); opts.onVisit(t); }
+  function visit(t) { if (!S || S.paused) return; S.paused = true; input.setEnabled(false); opts.onVisit(t); }
   function tick(now) {
     raf = requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -117,13 +118,8 @@
   function start(o) {
     opts = o; cv = document.getElementById("town"); ctx = cv.getContext("2d");
     S = { p: { x: 240, y: 232, r: 8, fx: 0, fy: 1 }, near: null, hover: null, goal: null, paused: false };
+    input = window.INPUT.create({ surface: cv });
     const on = (tg, ev, fn) => { tg.addEventListener(ev, fn); unbind.push(() => tg.removeEventListener(ev, fn)); };
-    on(window, "keydown", (e) => {
-      if (S.paused || (e.target.closest && e.target.closest("input, textarea, button"))) return;
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
-      if ((e.code === "KeyE" || e.code === "Enter") && S.near) visit(S.near); else keys.add(e.code);
-    });
-    on(window, "keyup", (e) => keys.delete(e.code)); on(window, "blur", () => keys.clear());
     const at = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * RW, y = ((e.clientY - r.top) / r.height) * RH;
       const person = W.PEOPLE.find((p) => Math.hypot(p.x - x, p.y - y) < 14); if (person) return targets().find((t) => t.id === person.id);
       const b = W.BUILDINGS.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); return b ? targets().find((t) => t.id === b.id) : null; };
@@ -131,12 +127,12 @@
     on(cv, "pointerdown", (e) => { const t = at(e); if (t) { S.goal = t; S.path = null; S.stuck = 0; } });
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
   }
-  function stop() { cancelAnimationFrame(raf); unbind.forEach((f) => f()); unbind = []; keys.clear(); }
-  function resume() { if (S) { S.paused = false; S.goal = null; S.path = null; moveBox(S.p, 0, Math.max(0, Math.min(10, 286 - S.p.y)), solids()); } }
+  function stop() { cancelAnimationFrame(raf); unbind.forEach((f) => f()); unbind = []; if (input) input.destroy(); input = null; }
+  function resume() { if (S) { S.paused = false; input.setEnabled(true); S.goal = null; S.path = null; moveBox(S.p, 0, Math.max(0, Math.min(10, 286 - S.p.y)), solids()); } }
 
   // A conversation with one villager. Facts and tips come from the game; Claude only gives them a voice.
   function talk(host, person, ctx2) {
-    const { meta, sample, faceFn, onClose } = ctx2;
+    const { meta, sample, faceFn, onClose, onTomFairTalk, onTomVoucher } = ctx2;
     const log = (meta.talk[person.id] = meta.talk[person.id] || []);
     host.innerHTML = "";
     const wrap = el("div", null, "chat"), face = el("canvas"); faceFn(face, person, "happy");
@@ -146,19 +142,27 @@
     const add = (role, text) => { const b = el("p", text, "say" + (role === "me" ? " me" : "")); box.append(b); box.scrollTop = box.scrollHeight; return b; };
     log.slice(-6).forEach((m) => add(m.role, m.text));
     if (!log.length) add("them", { tom: "Pull up a stool, nipper.", marge: "Buying or selling, love?", okafor: "Ah. Good to see you.", vera: "Darling. Come to concede?" }[person.id]);
+    const recorded = meta.tomFairTalk;
+    const validChoice = recorded && typeof recorded === "object" && ["open", "private"].includes(recorded.choice) && Number.isInteger(recorded.day) && recorded.day > 0;
+    if (person.id === "tom" && validChoice && Number.isInteger(meta.day) && meta.day > recorded.day) {
+      add("them", recorded.choice === "open" ? "You said you'd talk about the Fair. I'm listening, if you want to." : "I remember. What happens at the Fair is your business.");
+    }
     const tip = window.MARKET.tipText(meta.market, person.id), m = meta.market;
     const prices = Object.keys(m.prices).map((k) => `${window.GAME.ITEMS[k].name} £${m.prices[k]}`).join(", ");
     const lie = person.id === "vera" && m.tips.vera && !m.tips.vera.honest;
+    const background = meta.character?.background;
+    const backgroundFact = background === "local" ? "The player grew up in Saltmarsh." : background === "newcomer" ? "The player is new to Saltmarsh." : "The player's background is not established.";
+    const choiceFact = validChoice ? (recorded.choice === "open" ? "The player said they would talk to Old Tom about the Fair, but has not necessarily done so." : "The player told Old Tom they prefer to keep their Fair experiences private.") : "";
     const rules = `You are playing ${person.name}, ${person.role}, in a game set in Saltmarsh Bay, an English seaside town in 1979 that lives off strange objects called trippings, dug out of a haunted funfair called the Fair. The player runs a small excavation company called ${meta.company}.
 MANNER: ${person.manner}
-WHAT YOU KNOW: ${person.facts} Today's Gazette headline: ${window.MARKET.byId(m.today).head}. Corn Exchange prices today: ${prices}.
+WHAT YOU KNOW: ${person.facts} ${backgroundFact} ${person.id === "tom" ? choiceFact : ""} Today's Gazette headline: ${window.MARKET.byId(m.today).head}. Corn Exchange prices today: ${prices}.
 YOUR TIP: ${tip} ${lie ? "This tip is false. You want the player to believe it. Say it convincingly and never admit it." : "Share it if the player asks about news, tips, prices or tomorrow."}
 Stay in character. Reply in one or two short spoken sentences, under 35 words. No narration, no stage directions, no quotation marks. Do not invent prices, events or facts beyond the above. Never mention being an AI or a game.`;
-    const send = async (q, chipLine) => {
+    const send = async (q, chipLine, fixed = false) => {
       log.push({ role: "me", text: q }); add("me", q);
       const b = add("them", "…"); b.classList.add("wait");
       let reply = null;
-      if (sample) {
+      if (sample && !fixed) {
         try {
           const turns = [{ role: "user", content: rules }];
           for (const x of log.slice(-8)) turns.push({ role: x.role === "me" ? "user" : "assistant", content: x.text });
@@ -170,9 +174,34 @@ Stay in character. Reply in one or two short spoken sentences, under 35 words. N
       b.textContent = reply; b.classList.remove("wait"); log.push({ role: "them", text: reply }); if (log.length > 20) log.splice(0, log.length - 20);
     };
     const chips = el("div", null, "chips");
-    const chip = (label, line) => { const c = el("button", label, "chip"); c.type = "button"; c.onclick = () => send(label, line); return c; };
+    const chip = (label, line, fixed = false) => { const c = el("button", label, "chip"); c.type = "button"; c.onclick = () => send(label, line, fixed); return c; };
     const lead = { tom: "Between you and me, nipper. ", marge: "Board says it all, love. ", okafor: "Strictly between us. ", vera: "A little bird told me, darling. " }[person.id];
     chips.append(chip(person.id === "marge" ? "What moved yesterday?" : "Heard anything about tomorrow?", lead + tip), chip("What do you make of Cormorant Salvage?", null));
+    if (person.id === "tom" && background === "local") chips.append(chip("What do the old stories miss?", "You've grown up with the stories, but hearing them won't keep you safe. The tide doesn't care whose family is from here.", true));
+    if (person.id === "tom" && background === "newcomer") chips.append(chip("What should a newcomer know?", "First lesson: the Fair isn't the town's old playground anymore. Watch the tide, and don't go in thinking you know it.", true));
+    if (person.id === "tom" && !validChoice && typeof onTomFairTalk === "function") {
+      const choice = el("div"), question = el("p", "Will you talk to me about the Fair afterwards?"), options = el("div", null, "chips"), status = el("p");
+      status.setAttribute("role", "status");
+      [["open", "I'll talk to you about it.", "All right. I'll be here when you're ready."], ["private", "I'd rather keep that private.", "Fair enough. Your business is your own."]].forEach(([value, label, line]) => {
+        const option = el("button", label, "chip"); option.type = "button";
+        option.onclick = () => {
+          if (!onTomFairTalk(value)) { status.textContent = "Your choice could not be saved. Please try again."; return; }
+          choice.remove(); send(label, line, true);
+        };
+        options.append(option);
+      });
+      choice.append(question, options, status); chips.append(choice);
+    }
+    if (person.id === "tom" && validChoice && Number.isInteger(meta.day) && meta.day > recorded.day && !["available", "declined", "spent"].includes(meta.tomVoucher) && typeof onTomVoucher === "function") {
+      const offer = el("div"), question = el("p", "Tom has a spare lifeboat voucher. Take one free rescue, or leave it for another gleaner?"), options = el("div", null, "chips"), status = el("p");
+      status.setAttribute("role", "status");
+      [["available", "Take the rescue voucher", "Take it. One trip on the lifeboat, fare covered."], ["declined", "Leave it for someone else", "Fair enough. I'll see it goes to someone who needs it."]].forEach(([value, label, line]) => {
+        const option = el("button", label, "chip"); option.type = "button";
+        option.onclick = () => { if (!onTomVoucher(value)) { status.textContent = "Your choice could not be saved. Please try again."; return; } offer.remove(); send(label, line, true); };
+        options.append(option);
+      });
+      offer.append(question, options, status); chips.append(offer);
+    }
     const form = el("form", null, "talk"), inp = el("input"); inp.id = "talk-" + person.id; inp.placeholder = "Say something…"; inp.autocomplete = "off";
     const go = el("button", "Say", "btn ghost"); go.type = "submit"; form.append(inp, go);
     form.onsubmit = (e) => { e.preventDefault(); const q = inp.value.trim(); if (q) { inp.value = ""; send(q, null); } };

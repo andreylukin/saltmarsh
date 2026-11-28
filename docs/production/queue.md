@@ -1,0 +1,30 @@
+# Character pipeline queue
+
+This queue seeds the first playable milestone. The coordinator updates statuses and adds narrowly scoped implementation tasks after discovery resolves file ownership and contracts.
+
+| ID | Assignment | Depends on | Status | Completion evidence / next action |
+| --- | --- | --- | --- | --- |
+| C01 | Audit character creation, persistence and dialogue in the current game. Identify the exact files, behavior, tests and gaps. | None | done | [Audit](character-audit.md) reviewed; background choices currently have no durable consequence. |
+| C02 | Define one grounded character choice and a later observable, persistent consequence consistent with `docs/design.md`. | None | done | [Proposal](choice-proposal.md) reviewed. Its payoff is social acknowledgement, not a gameplay reward; implementation is not yet done. |
+| C03 | Audit current character art, licenses, model/animation compatibility and in-game limitations. | None | done | [Art audit](../production-art-audit.md) reviewed. Inventory is a planning baseline, not license clearance or visual approval. |
+| C04 | Agree the vertical-slice contract: saved fields, migration/default behavior, events, dialogue facts and payoff. | C01, C02 | done | [Contract](slice-contract.md) reviewed; implementation and test ownership are separate. |
+| C05 | Implement and verify the approved choice, consequence and persistence. Split into non-overlapping assignments only after C04. | C04 | review | Implementation and automated tests returned; coordinator reran checks. Manual playtest remains open. |
+| C06 | Integrate and playtest the slice, including fallback dialogue, existing saves and relevant automated checks. | C05 | blocked | C05 manual playtest has not been completed. Do not claim the slice is approved. |
+| C07 | Define the next art milestone and its quality gate against the playable slice. | C03, C06 | blocked | Specify required asset changes and in-game review; no model is approved by this planning task. |
+| C08 | Expand backgrounds, encounters, visuals and tests in batches based on findings. | C06, C07 | blocked | Add individually scoped assignments with dependencies and file ownership; avoid inventing a fixed backlog of 100. |
+
+## Assignment records
+
+Add a record for each dispatched assignment with its owner, start status, owned paths, acceptance criteria, exact checks and results, and review decision. Record blockers and next actions here as they occur; preserve the distinction between worker claims and coordinator-verified evidence.
+
+- Setup: pipeline worker authored the playbook, assignment template and queue. Coordinator reviewed the documents; operator-run only, no automated scheduler or deployment.
+- Character regression batch: quality worker extended `tests/character.mjs` for both Tom backgrounds and existing saves. Coordinator ran `npm run test:production`: passed, including the character tests, input and visual checks, smoke playthrough, build and worker tests. Manual playtest and artistic review remain separate gates.
+- C03: art worker authored `docs/production-art-audit.md`; coordinator reviewed its scope and provisional status. No asset was created or approved.
+- C02: quality worker authored `docs/production/choice-proposal.md`; coordinator reviewed it as a small narrative-memory experiment, not the full character-definition loop. C04 must specify integration before implementation.
+- C01: pipeline worker authored `docs/production/character-audit.md`. Coordinator reviewed against the existing implementation; test-script discovery was updated after integration.
+- C04: pipeline worker authored `docs/production/slice-contract.md`; coordinator reviewed persistence, background-edit behavior, fallback and ownership.
+- C05: pipeline worker changed `prototype/main.js` and `prototype/village.js`; quality worker added `tests/tom-fair-talk.mjs`. Coordinator reviewed the implementation and ran `npm run test:tom`, `npm run smoke`, and `npm run test:worker`; all passed. The end-to-end test navigates to the gate but ends the dive with the existing test hook; it does not replace a human playthrough. The coordinator wired `test:tom` into `test:production`; the complete updated gate has not yet been rerun as a single command. The required manual in-game and art reviews remain open.
+- Focused premium sprint, 28 November: parallel workers added a separate next-day Tom voucher choice, adjusted crab/gull contact timing, and made a provisional Fair atmosphere pass. The coordinator added a reduced-motion-aware animated character preview and included their focused tests in `npm run test:production`; the consolidated gate passed on that batch. The character is still a stylized placeholder, the mature candidate is not approved, and a full human playthrough and visual review remain open.
+- Follow-up: workers corrected the displayed lifeboat charge, made projectiles respect solid cover, and added a warning and retry when saving dive results fails. At that point other save paths still silently ignored storage failures; the following batch addressed their warning. Their focused tests were included in `npm run test:production`, which passed after this batch.
+- Further integration: the coordinator reran the complete `npm run test:production` gate successfully after adding persistent save warnings, protection for unparsable v2 saves, interrupted-shop sale atomicity, old-save migration protection, correct knockback direction, and a tested lookdev camera-framing adjustment. The visual pass remains provisional; human playthrough and approved adult character assets are still outstanding. Syntactically valid malformed saves and cross-tab changes remain unhandled. Startup storage-read failure protection is in progress and was not part of this recorded gate.
+- Startup read failure: a focused fix now prevents writing either save when storage cannot be read at startup; the regression test covers v1 and v2 read failures followed by recovered access. The final integrated `npm run test:production` run passed, including this regression, smoke, and worker checks.

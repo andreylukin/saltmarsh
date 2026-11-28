@@ -80,6 +80,7 @@ check((await call({ body: { messages: [{ role: "system", content: "x" }] } })).s
 check((await call({ method: "GET" })).status === 405, "GET: 405");
 check((await call({ path: "/elsewhere", method: "GET" })).status === 404, "other paths: 404");
 { const res = await worker.fetch(new Request("https://saltmarsh.app/"), env); check(res.status === 200 && (await res.text()).includes("claude-shim.js"), "serves the game at /"); }
+{ const res = await assets.fetch(new Request("https://saltmarsh.app/models/anims/humanoid.glb")); check(res.status === 200 && (await res.arrayBuffer()).byteLength > 0, "built 3D animation asset is available"); }
 reply = () => ok("", "content_filter");
 check((await call()).status === 502, "refusal: 502, the game uses its own line");
 reply = () => ({ status: 400, body: { error: { message: "bad" } } });

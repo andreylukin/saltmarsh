@@ -1,21 +1,25 @@
 // Plays one full day headless: register, Gazette, Exchange buy/sell, talk to Marge,
 // office, a forced dive, results, next morning. Fails on any page error.
 // Usage: node tests/smoke.cjs [screenshot.png]
-const path = require("path");
 const { chromium } = require("playwright");
 
-const PAGE = "file://" + path.resolve(__dirname, "../prototype/index.html");
 const errors = [];
 let step = "start";
+let server, browser;
 const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what); };
 
 (async () => {
-  const browser = await chromium.launch();
+  const { createServer } = await import("vite");
+  server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
+  await server.listen();
+  const PAGE = `http://127.0.0.1:${server.httpServer.address().port}/`;
+  browser = await chromium.launch();
   const pg = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  await pg.addInitScript(() => { window.claude = { use: async () => null }; });
   pg.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   pg.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
   // No network: web fonts get an empty stylesheet.
-  await pg.route(/^https?:/, (r) => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
+  await pg.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
 
   const modalHas = (text) => pg.waitForFunction((t) => {
     const m = document.getElementById("modal");
@@ -28,7 +32,7 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   };
   const back = () => pg.click('#modal button:has-text("Back to the square")');
 
-  await pg.goto(PAGE);
+  await pg.goto(PAGE + "?2d");
   await pg.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
   await pg.reload();
 
@@ -70,6 +74,14 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   await modalHas("THE PIER GATE");
   await pg.click('#modal button:has-text("Go in")');
   await pg.waitForFunction(() => window.DIVE && window.DIVE.S && window.DIVE.S.bag, null, { timeout: 10000 });
+  step = "remap controls";
+  await pg.click('button:has-text("Controls")');
+  await pg.getByRole("button", { name: /Swing, binding 1/ }).click();
+  await pg.keyboard.press("h");
+  await pg.waitForFunction(() => window.DIVE.input.bindings.attack[0] === "key:KeyH");
+  await pg.click('button:has-text("Done")');
+  await pg.keyboard.press("h");
+  await pg.waitForFunction(() => window.DIVE.S.p.swing > 0, null, { timeout: 3000 });
   await pg.evaluate(() => {
     const S = window.DIVE.S;
     S.bag[0] = "kettle"; S.bag[1] = "shell"; S.bag[2] = "glass";
@@ -86,7 +98,30 @@ const check = (ok, what) => { if (!ok) throw new Error("check failed: " + what);
   await pg.waitForSelector(".gazette", { timeout: 10000 });
   check((await num("day")) === 2, "day 2");
 
-  await browser.close();
+  step = "3D view";
+  const view = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  await view.addInitScript(() => { window.claude = { use: async () => null }; });
+  view.on("pageerror", (e) => errors.push("3D pageerror: " + e.message));
+  await view.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
+  const model = view.waitForResponse((r) => r.url().endsWith("/models/adventurers/Rogue_Hooded.glb"));
+  const clips = view.waitForResponse((r) => r.url().endsWith("/models/anims/humanoid.glb"));
+  await view.goto(PAGE);
+  check((await model).ok() && (await clips).ok(), "3D character and animation library load");
+  await view.waitForSelector("canvas.dive3d", { state: "attached" });
+  await view.waitForFunction(() => document.querySelector("canvas.dive3d")?.dataset.characterReady === "true");
+  await view.waitForFunction(() => !!window.DIVE);
+  await view.evaluate(() => {
+    document.getElementById("modal").hidden = true;
+    document.getElementById("dive").hidden = false;
+    window.DIVE.start({ night: 1, hearts: 3, dmg: 1, cols: 4, rows: 3, onHud: () => {}, onEnd: () => {}, onBag: () => {}, onLifeboat: () => {} });
+  });
+  await view.waitForFunction(() => document.querySelector("canvas.dive3d")?.width > 0);
+  const projected = await view.evaluate(() => {
+    const r = document.querySelector("canvas.dive3d").getBoundingClientRect();
+    return window.DIVE_PROJECT_POINTER(r.left + r.width / 2, r.top + r.height / 2);
+  });
+  check(Math.abs(projected.x - 240) < 1 && Math.abs(projected.y - 160) < 1, "3D pointer projects onto the room");
+  await view.close();
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("smoke: ok");
-})().catch((e) => { console.error(`smoke: FAILED at "${step}"\n` + e.message); process.exit(1); });
+})().catch((e) => { console.error(`smoke: FAILED at "${step}"\n` + e.message + (errors.length ? `\n${errors.join("\n")}` : "")); process.exitCode = 1; }).finally(async () => { if (browser) await browser.close(); if (server) await server.close(); });

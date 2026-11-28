@@ -1,6 +1,8 @@
+import { createShopSim } from "./shop-sim.js";
 // The day: price your finds, then customers come to the counter one by one. Code decides every price; Claude only voices them.
 (function () {
   const G = window.GAME;
+  const rules = createShopSim(G), { basePrice } = rules;
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const VERDICT = { delighted: "a steal", happy: "fair", hesitant: "pricey", angry: "too high" };
@@ -38,7 +40,6 @@
     if (mood === "delighted") { c.fillStyle = "#ffd23f"; c.font = "700 20px sans-serif"; c.fillText("£", 92, 30); }
   }
 
-  const basePrice = (w) => Math.round(G.ITEMS[w.key].value * (w.salted ? 1.25 : 1));
   function render() {
     const shelf = $("shelf"); shelf.innerHTML = "";
     const shown = wares.filter((w) => !w.sold).slice(0, o.tables);
@@ -85,11 +86,8 @@ Write ONE short spoken line, at most 18 words, in character, that shows exactly 
     if (!queue.length || !shown.length) return finish();
     const per = queue.shift();
     $("queue").textContent = queue.length ? `${queue.length} more waiting outside.` : "Last customer of the day.";
-    const weights = shown.map((w) => (per.likes.includes(w.key) ? 3 : 1)); let r = Math.random() * weights.reduce((a, b) => a + b, 0), w = shown[0];
-    for (let i = 0; i < shown.length; i++) { r -= weights[i]; if (r <= 0) { w = shown[i]; break; } }
-    const max = basePrice(w) * per.gen * (0.9 + Math.random() * 0.2), ratio = w.price / max;
-    const mood = ratio <= 0.7 ? "delighted" : ratio <= 1 ? "happy" : ratio <= 1.3 ? "hesitant" : "angry";
-    cur = { per, w, max, mood, offer: Math.round(max * (0.74 + Math.random() * 0.1)), patience: per.patience, bonus: 0, used: new Set() };
+    cur = rules.customer(per, shown, Math.random);
+    const { w, mood } = cur;
     const who = $("who"); who.textContent = per.name; who.append(el("small", per.blurb));
     drawFace($("face"), per, "neutral");
     setLine(`Picks up the ${G.ITEMS[w.key].name} and checks the price…`, true);
@@ -105,7 +103,7 @@ Write ONE short spoken line, at most 18 words, in character, that shows exactly 
     }, 700);
   }
   function sell(price, delay) {
-    const { w } = cur; w.sold = price; o.onSale(price); $("acts").innerHTML = ""; $("talk").hidden = true;
+    const { w } = cur; w.sold = price; o.onSale(price, w.id); $("acts").innerHTML = ""; $("talk").hidden = true;
     $("offer").innerHTML = ""; $("offer").append("Sold for ", el("b", `£${price}`)); render(); window.SFX && window.SFX("chest");
     setTimeout(nextCustomer, delay);
   }
@@ -124,17 +122,10 @@ Write ONE short spoken line, at most 18 words, in character, that shows exactly 
   }
   async function respond(price, tactic, lines) {
     const c = cur;
-    if (tactic && !c.used.has(tactic)) {
-      c.used.add(tactic);
-      if (tactic === c.per.weak) { c.bonus += 0.12; c.patience += 1; drawFace($("face"), c.per, "happy"); }
-      else if (tactic === c.per.hates || tactic === "insult") { c.patience -= 1; c.bonus -= 0.05; drawFace($("face"), c.per, "angry"); }
-    }
-    const limit = c.max * (1 + c.bonus);
-    if (price != null && price <= limit) { setLine(lines ? lines.accept.replace(/\{P\}/g, price) : `£${price}. Go on then, you've twisted my arm.`); return sell(price, 1500); }
-    c.patience -= price != null ? 1 : 0;
-    if (c.patience <= 0) { setLine(lines ? lines.leave : "No. I'll find it cheaper down the pier."); drawFace($("face"), c.per, "angry"); return leave(1500); }
-    if (price != null) c.offer = Math.min(Math.round(limit), Math.round(c.offer + (price - c.offer) * 0.4));
-    else c.offer = Math.min(Math.round(limit), Math.round(c.offer * (1 + (tactic === c.per.weak ? 0.1 : 0))));
+    const result = rules.respond(c, price, tactic);
+    if (result.reaction) drawFace($("face"), c.per, result.reaction);
+    if (result.outcome === "accept") { setLine(lines ? lines.accept.replace(/\{P\}/g, price) : `£${price}. Go on then, you've twisted my arm.`); return sell(price, 1500); }
+    if (result.outcome === "leave") { setLine(lines ? lines.leave : "No. I'll find it cheaper down the pier."); drawFace($("face"), c.per, "angry"); return leave(1500); }
     setLine(lines ? lines.counter.replace(/\{P\}/g, c.offer) : `Meet me halfway. £${c.offer}, final offer.`);
     drawFace($("face"), c.per, "hesitant"); haggle();
   }
@@ -170,10 +161,7 @@ Reply with only JSON: {"tactic": "...", "price": null, "accept": "...", "counter
 
   function start(opts) {
     o = opts; cur = null;
-    wares = opts.wares.map((w, i) => {
-      const hist = (opts.ledger[w.key] || []).filter((h) => h.mood === "happy" || h.mood === "delighted").map((h) => h.price);
-      return { ...w, id: i, price: w.price || (hist.length ? Math.max(...hist) : 20), sold: 0 };
-    }).sort((a, b) => basePrice(b) - basePrice(a));
+    wares = rules.prepareWares(opts.wares, opts.ledger);
     queue = G.PERSONAS.slice().sort(() => Math.random() - 0.5).slice(0, opts.customers);
     const root = $("shop"); root.innerHTML = ""; root.hidden = false;
     const left = el("div", null, "panel"), right = el("div", null, "panel"), wrap = el("div", null, "shop");

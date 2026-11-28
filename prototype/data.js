@@ -6,7 +6,7 @@
     apple: { name: "Glass Apple", value: 40, color: "#9fe3d0", note: "Warm. Hums when nobody looks at it." },
     jar: { name: "Floating Jar", value: 55, color: "#cfe8ff", note: "Wants to go up. Keep the lid on." },
     key: { name: "Rusty Key", value: 60, color: "#c77b4a", note: "Rusts the item to its right when you get home.", trait: "rust" },
-    kettle: { name: "Cold Kettle", value: 70, color: "#9bb7c9", note: "Frosted over. Never runs dry." },
+    kettle: { name: "Cold Kettle", value: 70, color: "#9bb7c9", note: "Frosted over. Protects neighbouring items from rust.", trait: "frost" },
     shell: { name: "Backwards Shell", value: 85, color: "#ff9fb8", note: "Salty: items beside it sell for 25% more.", trait: "salt" },
     ribbon: { name: "Ribbon of Noon", value: 120, color: "#fff2a8", note: "A strip of daylight. Folds like paper." },
   };

@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createCupHazard } from '../prototype/cup-hazard.js';
+import { createEnemyVisual } from '../prototype/enemy-visual.js';
+
+const scene = new THREE.Scene();
+const cup = createCupHazard(); scene.add(cup.group);
+cup.update({ x: 100, y: 120, angle: 0.8, stalled: false });
+assert.deepEqual(cup.group.position.toArray(), [100, 0, 120]);
+assert.equal(cup.group.visible, true);
+assert.equal(cup.group.children[0].rotation.y, 0.8);
+cup.update({ x: 100, y: 120, angle: 1.2, stalled: true }, true);
+assert.equal(cup.group.children[0].rotation.y, 0);
+assert.equal(cup.group.children[1].material.color.getHex(), 0x77c6a0);
+cup.update(null);
+assert.equal(cup.group.visible, false);
+cup.dispose(); assert.equal(scene.children.length, 0);
+const boss = createEnemyVisual('boss');
+boss.update({ x: 0, y: 0, r: 20, phase: 1 }, 0);
+const shell = boss.group.children[0].children.find(child => child.isGroup);
+assert.equal(shell.visible, true);
+boss.update({ x: 0, y: 0, r: 20, phase: 2 }, 0);
+assert.equal(shell.visible, false);
+boss.dispose();
+console.log('Cup hazard, stalled state and boss shell transition verified.');

@@ -79,6 +79,10 @@
   function player(p, t) {
     if (p.inv > 0 && Math.floor(t / 70) % 2) return;
     const ang = Math.atan2(p.fy, p.fx);
+    if (p.charging) {
+      ctx.strokeStyle = p.chargeTier === 2 ? "#ff5f8f" : "#ffd23f"; ctx.lineWidth = p.chargeTier ? 3 : 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 13 + Math.min(1, p.chargeFrames / 45) * 5, 0, Math.PI * 2); ctx.stroke();
+    }
     if (p.swing > 0) {
       const k = 1 - p.swing / 0.16; ctx.strokeStyle = `rgba(255,210,63,${0.9 - k * 0.6})`; ctx.lineWidth = 5; ctx.lineCap = "round";
       ctx.beginPath(); ctx.arc(p.x, p.y, 24, ang - 1.2 + k * 0.4, ang + 1.2 - (1 - k) * 0.4); ctx.stroke();
@@ -103,12 +107,19 @@
     ctx.setTransform(cv.width / RW, 0, 0, cv.height / RH, 0, 0);
     ctx.clearRect(0, 0, RW, RH);
     ctx.save();
-    if (S.shake > 0.3) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
+    const shake = S.settings.reducedMotion ? 0 : S.shake * S.settings.shake / 100;
+    if (shake > 0.3) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     floor(S.room, RW, RH);
-    const tw = 6 + S.tide * 40 + Math.sin(t / 500) * 2;
+    const tw = 6 + S.tide * 40 + (S.settings.reducedMotion ? 0 : Math.sin(t / 500) * 2);
     ctx.fillStyle = `rgba(${C.teal},${0.12 + S.tide * 0.35})`; ctx.fillRect(0, 0, RW, tw); ctx.fillRect(0, RH - tw, RW, tw); ctx.fillRect(0, 0, tw, RH); ctx.fillRect(RW - tw, 0, tw, RH);
     walls(S);
     for (const p of S.room.props) prop(p);
+    if (S.cup) {
+      const c = S.cup; ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.angle);
+      circle(0, 0, 17, "#d7c3a5"); circle(0, 0, 13, c.stalled ? "#779aa4" : "#b95d68");
+      ctx.fillStyle = "#efe7d6"; ctx.fillRect(-14, -2, 28, 4); ctx.fillRect(-2, -14, 4, 28); ctx.restore();
+      circle(c.leverX, c.leverY, 5, c.stalled ? "#77c6a0" : "#ffd23f");
+    }
     if (S.room.chest) chest(S.room.chest, t);
     for (const it of S.room.loot) { const b = Math.sin(t / 220 + it.x) * 1.5; circle(it.x, it.y + b, 10, "rgba(255,242,168,.22)"); G.drawIcon(ctx, it.key, it.x, it.y + b, 15); }
     for (const s of S.shots) { circle(s.x, s.y, s.r + 1, "rgba(255,159,200,.45)"); circle(s.x, s.y, s.r - 1.5, "#ffd6e8"); }

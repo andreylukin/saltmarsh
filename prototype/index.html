@@ -41,12 +41,7 @@ kbd { font: 600 12px var(--f-ui); border: 1px solid currentColor; border-radius:
 .hud { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; }
 .hud .news { flex: 1; min-width: 200px; font-weight: 600; }
 .hud .news small { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; margin-right: 6px; }
-.hearts { color: var(--danger); font-size: 22px; letter-spacing: .08em; }
 .tide { display: grid; gap: 2px; min-width: 160px; flex: 1; }
-.tide small { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
-.gauge { height: 10px; background: #0d131c; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
-.gauge div { height: 100%; width: 0; background: var(--sea); }
-.gauge.warn div { background: var(--danger); }
 .loot b { color: var(--bulb); }
 .stage { position: relative; }
 canvas.view { display: block; width: 100%; max-width: min(100%, calc((100dvh - 210px) * 1.5)); min-width: min(100%, 320px); margin: 0 auto; height: auto; border-radius: 4px; touch-action: none; background: #0b1018; }
@@ -134,7 +129,19 @@ form.talk input { flex: 1; min-width: 0; font: 400 18px var(--f-ui); background:
 .mood-delighted { color: var(--good); } .mood-happy { color: var(--sea); } .mood-hesitant { color: var(--bulb); } .mood-angry { color: var(--danger); }
 @media (max-width: 760px) { .shop { grid-template-columns: minmax(0, 1fr); } .counter { grid-template-columns: 90px minmax(0, 1fr); } .face { width: 90px; height: 90px; } }
 </style>
-<style>body { margin: 0; }</style>
+<style>
+body { margin: 0; padding: 0; }
+.wrap { max-width: none; width: 100%; min-height: 100dvh; gap: 0; }
+.top { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+#village:not([hidden]), #dive:not([hidden]) { display: flex; flex-direction: column; height: calc(100dvh - 58px); min-height: 0; }
+#village .stage, #dive .stage { flex: 1; min-height: 0; overflow: hidden; background: #0b1018; }
+#village .stage { container-type: size; display: grid; place-items: center; }
+#village .view { width: min(100%, 150cqh); height: auto; max-width: none; }
+#dive .stage > canvas.view { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; }
+#village .hint, #dive .hint { padding: 3px 12px; }
+#village .hud, #dive .hud { border-radius: 0; }
+@media (max-width: 640px) { .top { gap: 6px; padding-block: 4px; } .where { display: none; } #village:not([hidden]), #dive:not([hidden]) { height: calc(100dvh - 46px); } }
+</style>
 </head>
 <body>
 
@@ -144,6 +151,7 @@ form.talk input { flex: 1; min-width: 0; font: 400 18px var(--f-ui); background:
     <p class="where" id="where">Saltmarsh Bay, 1979</p>
     <span class="spacer"></span>
     <p class="purse">£<b id="money">0</b> &nbsp;·&nbsp; day <b id="day">1</b></p>
+    <button class="btn small ghost" id="fullscreen" type="button" hidden>Full screen</button>
   </header>
 
   <section id="village" hidden>
@@ -154,9 +162,8 @@ form.talk input { flex: 1; min-width: 0; font: 400 18px var(--f-ui); background:
 
   <section id="dive" hidden>
     <div class="hud">
-      <span class="hearts" id="hearts" aria-label="Health"></span>
-      <div class="tide"><small>Tide · <span id="tideNote">rising</span></small><div class="gauge" id="gauge"><div id="tideBar"></div></div></div>
-      <span class="loot">Bag <b id="bagCount">0</b></span>
+      <div id="diveHud"></div>
+      <div class="tide" id="tideClock"></div>
       <button class="btn ghost" id="bagBtn" type="button">Bag <kbd>Tab</kbd></button>
       <button class="btn ghost" id="outBtn" type="button">Signal the lifeboat <kbd>Q</kbd></button>
     </div>
@@ -174,11 +181,16 @@ form.talk input { flex: 1; min-width: 0; font: 400 18px var(--f-ui); background:
 <script src="claude-shim.js"></script>
 <script src="data.js"></script>
 <script src="world.js"></script>
-<script src="dive.js"></script>
+<script src="input.js"></script>
+<script src="input-settings.js"></script>
+<script type="module" src="dive.js"></script>
 <script src="divedraw.js"></script>
-<script src="shop.js"></script>
-<script src="market.js"></script>
+<script type="module" src="shop.js"></script>
 <script src="village.js"></script>
-<script src="main.js"></script>
+<script type="module" src="main.js"></script>
+<script src="menu-input.js"></script>
+<script src="mouse-menu.js"></script>
+<script src="pause-menu.js"></script>
+<script type="module">if (!new URLSearchParams(location.search).has("2d")) import("./dive3d.js");</script>
 </body>
 </html>

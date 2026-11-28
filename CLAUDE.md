@@ -11,10 +11,10 @@ Read `docs/design.md` first.
 - After any change, run `npm run smoke` and `npm run test:worker` and fix what they report.
 
 ## Layout
-- `prototype/`: plain JS and canvas, no build step. Script order in `index.html` matters: claude-shim, data, world, dive, divedraw, shop, market, village, main.
+- `prototype/`: Vite serves the game. Classic scripts in `index.html` still depend on their order; the dive, shop, market and main modules import their rules. The `?3d` view is experimental.
 - `worker/`: the Cloudflare Worker (Claude calls, Access token check); `prototype/claude-shim.js` points the game's Claude calls at it outside claude.ai. Deploy: `docs/deploy.md`.
 - `docs/design.md`: the design.
-- `tests/smoke.cjs`: headless play-through.
+- `tests/smoke.cjs`: headless play-through. Additional simulation, input, visual and asset checks are listed in `package.json`.
 
 ## Publishing as a claude.ai artifact
-The Artifact tool wraps the page in its own skeleton, so publish a copy of `prototype/index.html` without the `<!doctype>`, `<html>`, `<head>` and `<body>` tags, pass the JS files as `files`, and declare `capabilities: {sample: {}}`.
+The original prototype's artifact publishing instructions predate the ES-module migration; artifact packaging has not yet been adapted or tested.
