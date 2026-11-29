@@ -125,6 +125,8 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       if (!S.room.residents.length) clearRoom(S.room);
     }
     S.room = room; room.seen = true; S.shots = []; S.enemies = []; S.cup = null;
+    if (S.coast && room.coastSignalRoom && S.coast.hasUpgrade) S.coast.upgradeUsed = true;
+    if (S.coast) S.coast.inGas = !!room.gas;
     const p = S.p;
     if (via === "n") { p.y = RH - WALL - p.r - 4; p.x = RW / 2; } else if (via === "s") { p.y = WALL + p.r + 4; p.x = RW / 2; }
     else if (via === "w") { p.x = RW - WALL - p.r - 4; p.y = RH / 2; } else if (via === "e") { p.x = WALL + p.r + 4; p.y = RH / 2; }
@@ -137,6 +139,7 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       S.enemies.push(spawn(t, x, y));
     }
     if (S.enemies.length) { S.msg = room.kind === "boss" ? "Big Tilly. The doors slam shut behind you." : "Something moves in the dark. Fight or move on."; if (room.kind === "boss") sfx("lock"); }
+    else if (S.coast && room.artifactPickup && !room.artifactPickup.claimed) S.msg = "Gas ahead. Press G for your mask. Find the visitor artifact and return to shore.";
     else if (room.explorationPickup && !room.explorationPickup.claimed) S.msg = "A maintenance pass lies here. Walk over it to take it.";
     else if (room.gates && Object.values(room.gates).some(Boolean)) S.msg = "The maintenance gate is locked. Find the pass in another room.";
     else S.msg = room.kind === "gate" ? "The gate. Walk back through it to get out." : "";
@@ -145,7 +148,6 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
   function start(o) {
     const floor = genFloor();
     const discovered = Array.isArray(o.discoveredRooms) ? new Set(o.discoveredRooms.slice(0, 12)) : new Set();
-    for (const [key, room] of Object.entries(floor.rooms)) if (discovered.has(key)) room.seen = true;
     const hasPass = o.maintenancePass === true;
     const gate = floor.gate, from = floor.rooms[gate.from], to = floor.rooms[gate.to];
     from.gates = { [gate.direction]: !hasPass }; to.gates = { [OPP[gate.direction]]: !hasPass };
@@ -155,10 +157,32 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       (floor.rooms[shortcut.to].gates ||= {})[OPP[shortcut.direction]] = !hasPass;
     }
     if (!hasPass) floor.rooms[floor.passRoom].explorationPickup = { x: 240, y: 160, claimed: false };
+    if (o.coast) {
+      floor.start.props = [{ x: 150, y: 220, w: 28, h: 28, name: "crate" }, { x: 396, y: 238, w: 18, h: 18, name: "barrel" }];
+      const artifactRoom = floor.rooms[gate.to];
+      artifactRoom.gas = true;
+      artifactRoom.kind = "fight";
+      artifactRoom.spec = ["crab"];
+      artifactRoom.props = [];
+      artifactRoom.wantsChest = false;
+      artifactRoom.artifactPickup = { x: 240, y: 160, claimed: false };
+      // The researched signal key opens a new branch on later expeditions.
+      const relay = floor.rooms[floor.passRoom], chamberKey = floor.key(relay.x + 1, relay.y);
+      if (!floor.rooms[chamberKey] && relay.x < 3) {
+        const chamber = { x: relay.x + 1, y: relay.y, doors: { w: true }, gates: { w: o.coastUpgrade !== true }, props: [], cleared: false, spec: ["crab"], chest: null, chestTier: 0, wantsChest: false, kind: "fight", loot: [], seen: false, depth: relay.depth + 1, gas: true, coastSignalRoom: true, artifactPickup: { x: 240, y: 160, claimed: false, kind: "signal" } };
+        relay.doors.e = true;
+        (relay.gates ||= {}).e = o.coastUpgrade !== true;
+        floor.rooms[chamberKey] = chamber;
+        floor.signalRoom = chamberKey;
+      }
+    }
+    for (const [key, room] of Object.entries(floor.rooms)) if (discovered.has(key)) room.seen = true;
     S = { floor, exploration: { hasPass, initiallyOwned: hasPass, gate, passRoom: floor.passRoom }, room: null, enemies: [], shots: [], parts: [], texts: [], shake: 0, stop: 0, paused: false, over: null, t: 0, tide: 0, tideStage: 0, msg: "", settings: { tide: 1, shake: 100, reducedMotion: false }, rngState: (o.seed ?? (o.night * 977 + 3)) >>> 0,
       p: { x: RW / 2, y: RH - 60, r: 8, fx: 0, fy: -1, hp: o.hearts, max: o.hearts, inv: 0, dash: 0, dashCd: 0, dodgeFrame: 0, attack: null, swingBuffer: 0, dashBuffer: 0, chargeFrames: 0, chargeTier: 0, charging: false, heavyBuffer: 0, heavyTier: 0, dx: 0, dy: 0, swing: 0, kx: 0, ky: 0, dmg: o.dmg },
       bag: Array(o.cols * o.rows).fill(null), cols: o.cols, rows: o.rows, fullWarn: 0 };
+    if (o.coast) S.coast = { maskOn: false, filter: 100, exposure: 0, inGas: false, artifactFound: false, artifactRoom: gate.to, hasUpgrade: o.coastUpgrade === true, upgradeUsed: false, signalFound: false, damageTimer: 0 };
     enter(floor.start, null); S.msg = hasPass ? "Low tide. The maintenance gate is open. Explore the Fair." : "Low tide. Explore the Fair and find a way past the maintenance gate.";
+    if (S.coast) S.msg = hasPass ? "Find the artifact past the open gate; G toggles mask. Return to shore." : "Find the maintenance pass, open the gate, recover the artifact, and return. G toggles mask.";
     return S;
   }
   function end(kind) {
@@ -169,7 +193,13 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
     sfx(kind === "out" || kind === "lifeboat" ? "out" : "hurt");
     const safe = kind === "out" || kind === "lifeboat";
     const discoveredRooms = Object.keys(S.floor.rooms).filter((key) => S.floor.rooms[key].seen);
-    onEnd({ kind, bag, cols: S.cols, rows: S.rows, discoveredRooms, exploration: { maintenancePass: S.exploration.initiallyOwned || (S.exploration.hasPass && safe), passLost: S.exploration.hasPass && !S.exploration.initiallyOwned && !safe } });
+    onEnd({ kind, bag, cols: S.cols, rows: S.rows, discoveredRooms, exploration: { maintenancePass: S.exploration.initiallyOwned || (S.exploration.hasPass && safe), passLost: S.exploration.hasPass && !S.exploration.initiallyOwned && !safe }, ...(S.coast ? { coast: { recovered: safe && S.coast.artifactFound, lost: !safe && S.coast.artifactFound, upgradeUsed: S.coast.upgradeUsed, signalRecovered: safe && S.coast.signalFound, signalLost: !safe && S.coast.signalFound } } : {}) });
+  }
+
+  function toggleMask() {
+    if (!S?.coast || S.paused || S.over) return;
+    S.coast.maskOn = !S.coast.maskOn;
+    S.msg = S.coast.maskOn ? "Mask on. The filter drains more slowly in clean air." : "Mask off. Put it on before entering gas.";
   }
 
   function burst(x, y, color, n, sp = 90) { for (let i = 0; i < n; i++) { const a = rand() * 6.28, v = sp * (0.4 + rand()); S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.35 + rand() * 0.3, color }); } }
@@ -219,10 +249,25 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
 
   function update(dt) {
     const p = S.p, room = S.room; S.t += dt;
+    if (S.coast) {
+      const coast = S.coast;
+      coast.inGas = !!room.gas;
+      const protectedNow = coast.maskOn && coast.filter > 0;
+      if (coast.maskOn) coast.filter = Math.max(0, coast.filter - dt * (coast.inGas ? 1 : 0.15));
+      coast.exposure = coast.inGas && !protectedNow ? Math.min(10, coast.exposure + dt) : Math.max(0, coast.exposure - 2 * dt);
+      coast.damageTimer = Math.max(0, coast.damageTimer - dt);
+      if (coast.exposure >= 3 && coast.damageTimer === 0) { coast.damageTimer = 2; hurt(0, 0); if (S.over) return; }
+    }
     if (S.settings.tide !== "slack") S.tide += dt / (G.RULES.tideSeconds * S.settings.tide);
     if (S.tide >= 1) { S.msg = "The sea comes in over the Fair. The lifeboat drags you out."; end("swept"); return; }
     S.tideStage = S.tide >= 0.9 ? 3 : S.tide >= 0.75 ? 2 : S.tide >= 0.5 ? 1 : 0;
     p.inWater = inWater(p);
+    if (room.artifactPickup && !room.artifactPickup.claimed && Math.hypot(p.x - room.artifactPickup.x, p.y - room.artifactPickup.y) < 18) {
+      room.artifactPickup.claimed = true;
+      if (room.artifactPickup.kind === "signal") { S.coast.signalFound = true; S.msg = "Signal fragment found. Return to shore to secure it."; }
+      else { S.coast.artifactFound = true; S.msg = "Artifact recovered. Return to the shore exit to secure it."; }
+      sfx("pick");
+    }
     p.inv -= dt; p.dashCd -= dt; S.shake *= 0.86;
     let ix = axis("x"), iy = axis("y"); const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
     if (p.attack) {
@@ -332,6 +377,7 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
 
   function step(intent, dt) {
     if (!S || S.paused || S.over) return;
+    if (intent.mask) toggleMask();
     input = intent;
     const p = S.p;
     if (intent.swing) p.swingBuffer = 8;
@@ -372,5 +418,5 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
   }
   function swap(i, j) { if (S) [S.bag[i], S.bag[j]] = [S.bag[j], S.bag[i]]; }
   function drop(i) { if (!S || !S.bag[i]) return; S.room.loot.push({ x: S.p.x + 18, y: S.p.y, key: S.bag[i] }); S.bag[i] = null; S.fullWarn = 1.5; }
-  return { start, step, end, swap, drop, get state() { return S; } };
+  return { start, step, end, swap, drop, toggleMask, get state() { return S; } };
 }

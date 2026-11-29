@@ -14,6 +14,8 @@ import { characterModel } from "./character.js";
 import { createContactShadows } from "./contact-shadows.js";
 import { refineSalvagerProportions } from "./salvager-proportions.js";
 import { loadExperimentalAdult } from "./experimental-adult-loader.js";
+import { createCoastVisual } from "./coast-visual.js";
+import { loadCoastalPlayerSprite } from "./coastal-player-sprite.js";
 
 if (!new URLSearchParams(location.search).has("2d")) {
   const canvas = document.getElementById("cv");
@@ -36,9 +38,12 @@ if (!new URLSearchParams(location.search).has("2d")) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#111c2d");
-    scene.fog = new THREE.Fog("#111c2d", 500, 1000);
-    const lookdevMode = new URLSearchParams(location.search).has("lookdev");
-    const adultMode = new URLSearchParams(location.search).has("adult");
+    const sceneFog = new THREE.Fog("#111c2d", 500, 1000); scene.fog = sceneFog;
+    const options = new URLSearchParams(location.search);
+    const lookdevMode = options.has("lookdev");
+    const adultMode = options.has("adult");
+    const spriteMode = options.has("coast") && !options.has("mesh");
+    const cameraDirection = new THREE.Vector3();
     const camera = new THREE.OrthographicCamera(-240, 240, 160, -160, 1, 1200);
     // The tall lookdev stalls otherwise protrude beyond the upper frame.
     // Translate the camera and target together; do not alter the viewing angle.
@@ -71,8 +76,11 @@ if (!new URLSearchParams(location.search).has("2d")) {
       m.position.set(x, y, z); m.scale.set(w, h, d); parent.add(m); return m;
     };
     const fairground = createFairground(); scene.add(fairground.group);
-    const lookdev = lookdevMode ? createLookdev(scene) : null;
-    if (lookdev) fairground.group.traverse((object) => { if (object.isInstancedMesh && object.geometry.type === "SphereGeometry") object.visible = false; });
+    const lookdevScene = new THREE.Group(); scene.add(lookdevScene);
+    const lookdev = lookdevMode ? createLookdev(lookdevScene) : null;
+    const fairBulbs = [];
+    fairground.group.traverse((object) => { if (object.isInstancedMesh && object.geometry.type === "SphereGeometry") fairBulbs.push(object); });
+    const coastVisual = createCoastVisual(scene);
     if (lookdev) lookdev.ready.then(() => { view.dataset.lookdevReady = "true"; }).catch((error) => console.warn("Lookdev assets unavailable.", error));
     const tide = createTideVisual(); scene.add(tide.group);
     const effects = createCombatEffects(); scene.add(effects.group);
@@ -87,9 +95,34 @@ if (!new URLSearchParams(location.search).has("2d")) {
     const enemyVisuals = new Map();
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     let playerModel, animation, previousTime = 0, previousPosition, requestedAppearance, adultFailed = false;
-    const library = loader.loadAsync("/models/anims/humanoid.glb");
+    let spriteFailed = false, spriteTask, contextLost = false, library;
+    function installCharacter(model, nextAnimation, appearance, kind) {
+      animation?.dispose();
+      if (playerModel) scene.remove(playerModel);
+      playerModel = model;
+      animation = nextAnimation;
+      scene.add(model);
+      view.dataset.characterReady = "true";
+      view.dataset.characterAppearance = appearance;
+      view.dataset.characterModel = kind;
+    }
     function loadCharacter(appearance) {
       requestedAppearance = appearance;
+      if (spriteMode && !spriteFailed) {
+        if (view.dataset.characterModel === "coastal-sprite") {
+          view.dataset.characterAppearance = appearance;
+        } else {
+          spriteTask ??= loadCoastalPlayerSprite().then(({ model, animation: spriteAnimation }) => {
+            if (contextLost) { spriteAnimation.dispose(); return; }
+            installCharacter(model, spriteAnimation, requestedAppearance, "coastal-sprite");
+          }).catch(error => {
+            console.warn("Coastal sprites unavailable; using a 3D character.", error);
+            spriteFailed = true;
+            if (!contextLost) loadCharacter(requestedAppearance);
+          });
+        }
+        return;
+      }
       if (adultMode && !adultFailed) {
         loadExperimentalAdult(loader).then(({ model, animation: adultAnimation }) => {
           if (requestedAppearance !== appearance) { adultAnimation.dispose(); return; }
@@ -106,6 +139,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
         });
         return;
       }
+      library ??= loader.loadAsync("/models/anims/humanoid.glb");
       Promise.all([loader.loadAsync(characterModel(appearance)), library]).then(([character, clips]) => {
         if (requestedAppearance !== appearance) return;
         if (animation) animation.dispose();
@@ -159,7 +193,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
         rail(26, 27, 5, 3, 6, gateWarning);
       }
       for (const p of room.props) {
-        const visual = createFairPropVisual(p); roomGroup.add(visual.group); propVisuals.push(visual);
+        const visual = createFairPropVisual(S.coast && p.name === "stall" ? { ...p, name: "crate" } : p); roomGroup.add(visual.group); propVisuals.push(visual);
       }
     }
     function sync(key, geometry, color, x, y, z, w, h, d) {
@@ -170,10 +204,14 @@ if (!new URLSearchParams(location.search).has("2d")) {
     const oldFrame = window.DIVEDRAW.frame;
     window.DIVEDRAW.frame = (S, now) => {
       if (!S) return;
+      coastVisual.update(S);
+      lookdevScene.visible = !S.coast;
+      fairBulbs.forEach((bulb) => { bulb.visible = !S.coast && !lookdev; });
+      scene.fog = S.coast ? null : sceneFog;
       const appearance = S.character?.appearance === "bareheaded" ? "bareheaded" : "hooded";
       if (appearance !== requestedAppearance) loadCharacter(appearance);
       // The original canvas stays in place for pointer input and the fallback view.
-      const adultNotice = adultMode ? (adultFailed ? "Adult preview unavailable; using the existing character. " : "Experimental adult: oilskin outfit unfinished. ") : "";
+      const adultNotice = adultMode && (!spriteMode || spriteFailed) ? (adultFailed ? "Adult preview unavailable; using the existing character. " : "Experimental adult: oilskin outfit unfinished. ") : "";
       message.textContent = adultNotice + (S.msg || ""); message.hidden = !message.textContent;
       if (room !== S.room || locked !== (S.room.kind === "boss" && S.enemies.length > 0) || gateKey !== JSON.stringify(S.room.gates || {})) buildRoom(S);
       const visible = new Set([S.p, ...S.enemies, ...S.shots, ...S.room.loot]);
@@ -181,6 +219,21 @@ if (!new URLSearchParams(location.search).has("2d")) {
       for (const [key, m] of entities) if (!visible.has(key)) { actors.remove(m); entities.delete(key); }
       for (const [key, visual] of enemyVisuals) if (!visible.has(key)) { visual.dispose(); enemyVisuals.delete(key); }
       const p = S.p;
+      if (S.coast) {
+        // A closer follow camera makes the character and equipment readable.
+        // Keep the room edges in frame when approaching doors or extraction.
+        camera.zoom = 1.4;
+        const halfWidth = (camera.right - camera.left) / (2 * camera.zoom);
+        const marginX = Math.min(240, halfWidth);
+        const centerX = THREE.MathUtils.clamp(p.x, marginX, 480 - marginX);
+        const centerZ = THREE.MathUtils.clamp(p.y, 100, 220);
+        camera.position.set(centerX + 197, 490 + frameHeight, centerZ + 281);
+        camera.lookAt(centerX, frameHeight, centerZ);
+        camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+      } else if (camera.zoom !== 1) {
+        camera.zoom = 1; camera.position.set(240, 490 + frameHeight, 503);
+        camera.lookAt(240, frameHeight, 160); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+      }
       const pass = S.room.explorationPickup;
       passVisual.visible = Boolean(pass && !pass.claimed);
       if (passVisual.visible) passVisual.position.set(pass.x, 0, pass.y);
@@ -189,9 +242,21 @@ if (!new URLSearchParams(location.search).has("2d")) {
       if (playerModel) {
         placeholder.visible = false;
         playerModel.position.set(p.x, 0, p.y);
-        playerModel.rotation.y = Math.atan2(p.fx, p.fy);
+        const sprite = view.dataset.characterModel === "coastal-sprite";
+        const heading = sprite && p.dash > 0
+          ? Math.atan2(p.dx, p.dy) : Math.atan2(p.fx, p.fy);
+        if (!sprite) playerModel.rotation.y = heading;
         const moving = previousPosition && Math.hypot(p.x - previousPosition.x, p.y - previousPosition.y) > 0.1;
-        animation.update({ dash: p.dash > 0, swing: p.swing > 0, moving }, previousTime ? Math.min((now - previousTime) / 1000, 0.05) : 0);
+        camera.getWorldDirection(cameraDirection);
+        const cameraYaw = Math.atan2(-cameraDirection.x, -cameraDirection.z);
+        animation.update({ dash: p.dash > 0, swing: p.swing > 0, moving, heading, cameraYaw, masked: S.coast?.maskOn },
+          previousTime ? Math.min((now - previousTime) / 1000, 0.05) : 0);
+        if (sprite) {
+          view.dataset.spriteState = animation.current;
+          view.dataset.spriteFrame = animation.frame;
+          view.dataset.spriteDirection = animation.direction;
+          view.dataset.spriteMask = animation.masked ? "on" : "off";
+        }
         previousPosition = { x: p.x, y: p.y }; previousTime = now;
       }
       for (const e of S.enemies) {
@@ -209,6 +274,17 @@ if (!new URLSearchParams(location.search).has("2d")) {
       }
       if (chestVisual) chestVisual.update(chestKey);
       hud.clearRect(0, 0, 480, 320);
+      if (S.coast && S.room.gas) {
+        hud.fillStyle = "#102b2be8"; hud.fillRect(14, 12, 93, 13);
+        hud.font = '700 7px "Barlow Condensed", sans-serif'; hud.textAlign = "left";
+        hud.fillStyle = "#b1e6d9"; hud.fillText("GAS: MASK REQUIRED", 19, 21);
+      }
+      if (S.coast && S.room.artifactPickup && !S.room.artifactPickup.claimed) {
+        const pos = screen(S.room.artifactPickup.x, S.room.artifactPickup.y, 20);
+        hud.fillStyle = "#101927e6"; hud.fillRect(pos.x - 23, pos.y - 12, 46, 10);
+        hud.font = '700 6px "Barlow Condensed", sans-serif'; hud.textAlign = "center";
+        hud.fillStyle = "#d9e6d6"; hud.fillText("ARTIFACT", pos.x, pos.y - 5);
+      }
       if (passVisual.visible) {
         const pos = screen(pass.x, pass.y, 20);
         hud.fillStyle = "#101927e6"; hud.fillRect(pos.x - 35, pos.y - 13, 70, 10);
@@ -234,7 +310,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
       // necessarily share a doorway, especially after a shortcut is opened.
       hud.fillStyle = "#101927e6"; hud.fillRect(409, 10, 53, 49);
       hud.font = '600 6px "Barlow Condensed", sans-serif'; hud.textAlign = "left";
-      hud.fillStyle = "#d2c7b1"; hud.fillText("FAIR MAP", 414, 17);
+      hud.fillStyle = "#d2c7b1"; hud.fillText(S.coast ? "COAST MAP" : "FAIR MAP", 414, 17);
       const steps = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
       for (const r of Object.values(S.floor.rooms)) if (r.seen) {
         const x = 414 + r.x * 11, y = 22 + r.y * 11;
@@ -273,7 +349,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
     };
     // The 2D canvas is retained for controls and can be restored on WebGL loss.
     canvas.style.opacity = "0";
-    view.addEventListener("webglcontextlost", (event) => { event.preventDefault(); window.DIVEDRAW.frame = oldFrame; delete window.DIVE_PROJECT_POINTER; canvas.style.opacity = ""; if (animation) animation.dispose(); enemyVisuals.forEach((visual) => visual.dispose()); propVisuals.forEach((visual) => visual.dispose()); if (chestVisual) chestVisual.dispose(); gateIron.dispose(); gateWarning.dispose(); lookdev?.dispose(); fairground.dispose(); tide.dispose(); effects.dispose(); contactShadows.dispose(); cup.dispose(); view.remove(); message.remove(); overlay.remove(); });
+    view.addEventListener("webglcontextlost", (event) => { event.preventDefault(); contextLost = true; window.DIVEDRAW.frame = oldFrame; delete window.DIVE_PROJECT_POINTER; canvas.style.opacity = ""; if (animation) animation.dispose(); enemyVisuals.forEach((visual) => visual.dispose()); propVisuals.forEach((visual) => visual.dispose()); if (chestVisual) chestVisual.dispose(); gateIron.dispose(); gateWarning.dispose(); coastVisual.dispose(); lookdev?.dispose(); fairground.dispose(); tide.dispose(); effects.dispose(); contactShadows.dispose(); cup.dispose(); view.remove(); message.remove(); overlay.remove(); });
   } catch (error) {
     delete window.DIVE_PROJECT_POINTER; view.remove(); message.remove(); overlay.remove();
     console.warn("3D view unavailable; using the existing view.", error);

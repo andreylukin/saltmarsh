@@ -1,0 +1,29 @@
+{
+  "tile": 80,
+  "directions": 8,
+  "rows": 38,
+  "span": 2.45,
+  "anchor": 0.336097096701686,
+  "states": {
+    "idle": {
+      "row": 0,
+      "frames": 8,
+      "duration": 3.1666667461395264
+    },
+    "run": {
+      "row": 8,
+      "frames": 10,
+      "duration": 0.7083333134651184
+    },
+    "dash": {
+      "row": 18,
+      "frames": 10,
+      "duration": 0.30000001192092896
+    },
+    "swing_1": {
+      "row": 28,
+      "frames": 10,
+      "duration": 1
+    }
+  }
+}

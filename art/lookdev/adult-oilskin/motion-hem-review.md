@@ -1,0 +1,5 @@
+# Motion hem experiment
+
+`motion-hem-study.py` modifies a copy of `shoulder-connected-study.blend`. Below the hip, transferred weights blend toward 10% pelvis, 70% nearby thigh and 20% nearby shin, with a smooth transition and a maximum of four influences. It exports the independent `motion-hem-study.glb` and `.blend`.
+
+At 0.1, 0.3 and 0.55 seconds of Run, the result reduces the most extreme backward flare but still shows knees and trousers poking through the panels. `motion-run-010.png` and `motion-run-055.png` are sampled visual reviews, not full-motion coverage. The upper front still intersects the body. Actual game dodge tracks were injected into a temporary GLB using `dodge-review-glb.mjs`; `motion-dodge-review.png` shows severe leg and body clipping at 0.35 seconds. The study fails motion quality review, is not gameplay ready, and has not been integrated as a playable asset. Resolving this needs tailored split panels with corrective deformation, additional cloth bones or simulation, and pose-wide review; weight changes alone are insufficient.

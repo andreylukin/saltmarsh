@@ -3,3 +3,6 @@ dist/
 *.png
 .DS_Store
 worker/site.js
+*.blend1
+!art/concepts/character-style-selected.png
+!public/experimental/period-workwear-study.png

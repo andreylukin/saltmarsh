@@ -1,0 +1,54 @@
+{
+  "contract": "docs/asset-production-workflow.md",
+  "workerLimit": 3,
+  "jobs": [
+    {
+      "id": "oilskin-motion",
+      "state": "revise",
+      "dependsOn": [],
+      "inputs": [
+        "art/concepts/character-style-selected.png",
+        "art/lookdev/adult-oilskin/panel-drape-study.blend",
+        "art/lookdev/adult-oilskin/panel-drape-study.py",
+        "public/models/anims/adult-dodge.json"
+      ],
+      "owns": ["art/production/work/oilskin-motion/"],
+      "task": "Keep the seven-panel cut and rest drape. Correct coat-tail movement with independent panel controls or pose-to-shape corrections using the existing adult rig. Export a plain review GLB.",
+      "checks": ["Shoulder and waist coverage holds in idle and run.", "No visible thigh or knee breakthrough from front, side or rear across the full dodge, including 37.5%.", "The GLB plays the native run and game dodge in Three.js."],
+      "note": "The current study passed browser playback and improved shoulder coverage. Rear-knee run clipping and hem penetration during the dodge failed visual review. The baked dodge correction reduced suspected overlap, but the hip and hem still bunch and intersect in the tuck."
+    },
+    {
+      "id": "satchel-form",
+      "state": "queued",
+      "dependsOn": [],
+      "inputs": [
+        "art/concepts/character-style-selected.png",
+        "art/lookdev/adult-oilskin/panel-drape-study.blend"
+      ],
+      "owns": ["art/production/work/satchel-form/"],
+      "task": "Block and drape a soft canvas cross-body satchel with editable panels. Keep its strap and bag separable to review their fit against the coat.",
+      "checks": ["Bag and strap are readable at game angle.", "Side and back views show a plausible strap path and soft form.", "Editable source and a static preview GLB are available."]
+    },
+    {
+      "id": "mask-form",
+      "state": "queued",
+      "dependsOn": [],
+      "inputs": [
+        "art/concepts/character-style-selected.png",
+        "art/lookdev/adult-oilskin/new-mask-rig.py"
+      ],
+      "owns": ["art/production/work/mask-form/"],
+      "task": "Compare two twin-lens respirator form studies against the selected reference. Separate rigid hardware from the rubber seal and straps. Record provenance for each source.",
+      "checks": ["The two lenses and replaceable front canister read at the game angle.", "Side and rear views show the seal and strap routing around the adult head.", "Editable model and preview GLB are available."]
+    },
+    {
+      "id": "oilskin-material",
+      "state": "queued",
+      "dependsOn": ["oilskin-motion"],
+      "inputs": ["art/concepts/character-style-selected.png"],
+      "owns": ["art/production/work/oilskin-material/"],
+      "task": "Use the approved draped coat to author weathered olive oilskin with UVs, fabric sheen and wear along seams and cuffs.",
+      "checks": ["Base color and roughness read as waxed cloth at the game camera.", "GLB and editable maps reproduce the approved appearance.", "The approved run and dodge still pass after material export."]
+    }
+  ]
+}

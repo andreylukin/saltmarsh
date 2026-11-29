@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Low Tide Holdings</title>
+<script>if (new URLSearchParams(location.search).has("coast")) document.documentElement.classList.add("coast-mode");</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Monoton&display=swap">
@@ -23,6 +24,9 @@ body { font-family: var(--f-ui); font-size: 17px; line-height: 1.35; padding-lef
 .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 10px; }
 .top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .logo { font-family: var(--f-sign); font-weight: 400; font-size: clamp(20px, 4vw, 32px); margin: 0; color: var(--neon); text-shadow: 0 0 8px rgba(255,95,143,.55), 0 0 22px rgba(255,95,143,.3); }
+.coast-mode { --neon: #a87a51; --bulb: #e5c899; }
+.coast-mode .logo { font-family: var(--f-ui); font-weight: 700; letter-spacing: .08em; text-shadow: none; }
+.coast-mode .btn.pink { color: #121a26; }
 .where { margin: 0; color: var(--dim); font-size: 18px; }
 .spacer { flex: 1; }
 .purse { margin: 0; font-size: 19px; font-variant-numeric: tabular-nums; }

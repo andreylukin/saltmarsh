@@ -23,7 +23,7 @@ import { routeTo, followRoute, enemyAt, directionTo } from "./mouse-navigation.j
         if (attackPressed && input.settings.aimAssist !== "off") aim = assist.aim;
         if (!input.settings.mouseOnly || pathRoom !== S.room || Math.hypot(intent.move.x, intent.move.y) > 0.2) path = [];
         const move = pointerDash || (path.length ? followRoute(S.p, path) : intent.move);
-        sim.step({ x: move.x, y: move.y, attackPressed, attackHeld: intent.held.attack, dash: intent.pressed.dash || !!pointerDash, aim }, STEP_TIME);
+        sim.step({ x: move.x, y: move.y, attackPressed, attackHeld: intent.held.attack, dash: intent.pressed.dash || !!pointerDash, mask: intent.pressed.mask, aim }, STEP_TIME);
       }
       pointerAim = pointerDash = null;
       accumulator -= STEP_TIME;
@@ -62,5 +62,5 @@ import { routeTo, followRoute, enemyAt, directionTo } from "./mouse-navigation.j
   }
 
 
-  window.DIVE = { start, stop, end: sim.end, swap: sim.swap, drop: sim.drop, pause: (b) => { if (S) { S.paused = b; if (input) input.clear(); pointerAim = pointerDash = null; path = []; if (b) { S.p.charging = false; S.p.chargeFrames = 0; S.p.chargeTier = 0; } } }, get S() { return S; }, get input() { return input; }, RW, RH, WALL, GAP };
+  window.DIVE = { start, stop, end: sim.end, swap: sim.swap, drop: sim.drop, toggleMask: sim.toggleMask, pause: (b) => { if (S) { S.paused = b; if (input) input.clear(); pointerAim = pointerDash = null; path = []; if (b) { S.p.charging = false; S.p.chargeFrames = 0; S.p.chargeTier = 0; } } }, get S() { return S; }, get input() { return input; }, RW, RH, WALL, GAP };
 })();

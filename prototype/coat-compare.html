@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coastline · Oilskin comparison</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #151b19; color: #efeadf; }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 1650px; padding: 30px clamp(18px, 4vw, 58px); }
+    header { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 400; margin: 0; }
+    h1 { font-size: clamp(28px, 4vw, 48px); }
+    h2 { font-size: 23px; }
+    p { margin: 8px 0 0; color: #c4c8bd; line-height: 1.5; }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    button { font: inherit; padding: 8px 11px; border: 1px solid #899783; background: #272f28; color: inherit; cursor: pointer; }
+    button[aria-pressed="true"] { background: #bcc5a4; color: #151b19; }
+    #comparison { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; }
+    article { background: #202822; border: 1px solid #485446; min-width: 0; }
+    .viewport { position: relative; height: clamp(300px, 54vh, 530px); overflow: hidden; background: #303b35; }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .reference { container-type: size; }
+    .crop { height: min(100%, 150cqw); aspect-ratio: 2 / 3; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; }
+    .crop img { height: 100%; width: auto; max-width: none; display: block; }
+    .copy { padding: 13px 15px 17px; }
+    a { color: #d7dfba; }
+    .state { position: absolute; left: 12px; bottom: 10px; font-size: 13px; background: #202822; padding: 4px 7px; }
+    .state:empty { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Oilskin comparison</h1><p>Static source meshes, normalized to equal height. Drag a model to inspect it.</p></div>
+    <nav aria-label="Match camera angles">
+      <button data-view="front" aria-pressed="true">Front</button>
+      <button data-view="side" aria-pressed="false">Side</button>
+      <button data-view="back" aria-pressed="false">Back</button>
+      <button data-view="game" aria-pressed="false">Game angle</button>
+    </nav>
+  </header>
+  <main id="comparison" aria-label="Coat comparison">
+    <article><div class="viewport reference"><div class="crop"><img id="reference" alt="Selected coastal scavenger concept, left panel"></div></div><div class="copy"><h2>Original reference</h2><p>Long, weathered oilskin with natural shoulders, a soft collar and room for a knit layer.</p></div></article>
+  </main>
+  <p id="result" role="status"></p>
+  <p><a href="/experimental/coat-compare/ARTIST-ATTRIBUTION.md">Asset credits and conversion details</a> · <a href="./oilskin-study.html">See Elvaerwyn’s coat in motion</a></p>
+  <script type="module" src="./coat-compare.js"></script>
+</body>
+</html>

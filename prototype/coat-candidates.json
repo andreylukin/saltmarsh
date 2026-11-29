@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Elvs Male Trench Coat1",
+    "file": "/experimental/coat-compare/elvs-trench-coat.glb",
+    "description": "Long open front, full sleeves and pockets. Closest cut of the artist-made candidates. The original tweed would need an oilskin material and the fit needs checking.",
+    "source": "https://files.makehumancommunity.org/sites/default/files/assets.json",
+    "credit": "Elvaerwyn · CC BY 4.0 · converted from OBJ"
+  },
+  {
+    "title": "TripoSR reference test",
+    "file": "/experimental/coat-compare/triposr-reference.glb",
+    "description": "Reconstruction from the selected image. The coat, satchel and character are fused, so this is a visual comparison rather than a separate garment.",
+    "source": "https://huggingface.co/stabilityai/TripoSR",
+    "credit": "Generated locally from the original concept"
+  },
+  {
+    "title": "Unbuttoned frock coat",
+    "file": "/experimental/coat-compare/frock-coat.glb",
+    "description": "Natural shoulders, an open front and long draped panels. The formal 1830s lapels and wool need adapting to 1979 workwear.",
+    "source": "https://sketchfab.com/3d-models/1830s-frock-coat-unbuttoned-bb2d52721c394447904afa41f70ca56c",
+    "credit": "Digital Dressmaker · CC BY 4.0 · texture conversion"
+  },
+  {
+    "title": "Lov3D coat",
+    "file": "/experimental/coat-compare/lov3d-coat.glb",
+    "description": "Fitted, belted cut with modeled folds and lapels. The closed front and shiny beige finish differ from the reference.",
+    "source": "https://sketchfab.com/3d-models/coat-6f1504578f9343d088643cdbce38903e",
+    "credit": "Lov3D · CC BY 4.0 · converted for glTF"
+  },
+  {
+    "title": "Coat For Ray II",
+    "file": "/experimental/coat-compare/chambersu-coat.glb",
+    "description": "Simulated fabric, defined cuffs and a higher collar. Useful for construction detail, though the closed, thigh-length cut is shorter than the reference.",
+    "source": "https://sketchfab.com/3d-models/coat-for-ray-ii-2dffc6fe260343ea8c768ff498bd348a",
+    "credit": "ChamberSu · fabric by Simon Thommes · CC BY 4.0 · decimated"
+  }
+]

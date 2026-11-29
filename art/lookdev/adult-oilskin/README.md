@@ -2,6 +2,22 @@
 
 No asset in this folder is in the playable game. Neither the short work jacket nor the long-coat overlay is a finished oilskin outfit. The original adult benchmark is unchanged.
 
+## Full-face mask blockout
+
+`mask-blockout.py` adds three primitive placeholder pieces to a separate copy of v5, saved as `coat-mask-blockout.blend`; the original benchmark and v5 are unchanged. The chosen direction is grounded realism. This is a rough scale and attachment study, **not a realistic or approved mask**: it lacks the correct face seal, straps, materials and final detailing. Its placement and deformation during motion have not been validated. The v5 coat underneath still fails visual dodge review.
+
+Mask-only geometry QA passes with 960, 960 and 124 triangles respectively. It reports two n-gons on the filter caps and a ground-offset warning, expected for a head-worn prop. These checks do not establish fit or visual quality. Random-color and wireframe views were inspected; a full-character view shows that further fitting is needed. No export or runtime integration was performed.
+
+### Mask fitting study v2
+
+`mask-fit-v2.py` builds `coat-mask-fit-v2.blend` from the separate v5 working copy, adding a visor frame, filter cap and head strap. The adult benchmark and v5 remain unchanged. The result is a geometry study, **not an approved or playable mask**: the proportions, face seal, straps and materials do not yet meet the realistic reference, and the v5 coat still clips in motion. Mask-only QA reports 3,576 triangles in six objects, two n-gons on each filter part, hidden back-to-back faces at the filter and visor, and an expected ground-offset warning for a head-worn asset. These warnings remain unresolved. Random-color and wireframe views were inspected. The nine sampled idle, run and sword-slash poses in `review-mask-v2.py` show the mask keeps its position relative to the head (maximum sampled offset 0.000001 m); the dodge, equipment transitions and actual in-game appearance have not been reviewed. No GLB was exported and nothing was integrated into the game.
+
+### Panoramic respirator fitting study
+
+`source-panoramic-respirator.glb` is an original Innerscene model released under CC0, downloaded from [its source page](https://www.innerscene.com/tools/library/3d-parts/full-face-respirator-with-panoramic-visor-855e38bb) on 2026-11-28. SHA-256: `2527a76ede4e2f25634b916b7db5cee26fca81449b4d87465fe8284627b20537`. The provider identifies it as a generic mask, not a historically verified 1979 design. `fit-panoramic-mask.py` fits a separate copy to the adult rig and changes the filter from magenta to an olive placeholder; `coat-panoramic-mask-v2.blend` is the current fitting test. Source, adult benchmark and coat masters remain unchanged.
+
+The fitted model looks more plausible than the primitive mask and follows the head during sampled motions, but **is not production-ready**. Its straps visibly extend behind the head; the mask needs proper fit, period review and material review. The source contains 13,456 triangles in six objects and QA warns about many duplicate vertices, boundary edges and heavily overlapping or out-of-range UVs; the ground-offset warning is expected for a head-worn part. These findings need investigation and optimization. Twelve multi-angle stills at 25%, 50% and 75% of idle, run, attack and reconstructed dodge were generated with `review-panoramic-mask.py`; measured maximum head-relative displacement is below 0.000001 m. The v5 coat still has severe intersections in dodge. This review does not establish full-motion quality, runtime blending, mask on/off behavior or rights for other character assets. No export or runtime integration was made.
+
 ## Jacket comparison
 
 `benchmark-params.json` regenerates an adult body with a long-sleeved `male_casualsuit05` jacket, instead of the previously generated short-sleeved overalls. It was generated using Ara 3D Gen's `npm run export` and the same body sliders and game-lite rig as the earlier benchmark. The upstream MakeHuman asset's `.mhclo` and `.mhmat` headers state CC0-1.0 (Data Collection AB, Joel Palmius, Jonas Hauquier, September 2020); the generator's source identifies its code as MIT. Source: https://github.com/TuriaArt/3d-gen-TU and https://static.makehumancommunity.org/about/license.html. The exact outfit's local source files are `vendor/sys/clothes/male_casualsuit05/` in the isolated Ara checkout. Verify all exported components and redistribution rights before shipping.
@@ -83,6 +99,21 @@ still show severe body penetration at the underarms and coat tails, so v9 is
 `review-v9-dodge-50.png`, and `review-v9-wire.png`.
 
 ## Remaining gate
+
+### Conservative hidden-body experiment (v10)
+
+`fit-coat-v10.py` builds a separate copy from v9. It identifies body vertices
+under the coat using short rest-pose outward ray probes, keeps a full edge ring
+near visible boundaries, and adds a reversible mask modifier. The experiment
+hid 1,279 of 11,837 body vertices. It did not solve the coat's deformation:
+the dodge review still shows pronounced leg and underarm intersections, so
+**v10 is rejected and has not been exported or integrated**. Idle, run and
+attack samples and three dodge frames were reviewed in multiple angles; these
+are samples, not a complete animation review. Coat-only QA reports 3,724
+triangles, no errors, 105 duplicate vertices and 664 boundary edges; the
+ground-offset warning is expected for a garment. The body mask can leave
+holes and its evaluated geometry needs further inspection. Review scripts
+and the separate Blender copy are retained as research, not production art.
 
 ### Tail weight-transfer experiment (v8)
 

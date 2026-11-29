@@ -4,9 +4,11 @@ import { createFairAudio } from "./fair-audio.js";
 import { createTideClock } from "./tide-clock.js";
 import { createDiveHud } from "./dive-hud.js";
 import { normalizeCharacter } from "./character.js";
+import { createCoastHouse } from "./coast-house.js";
 // Low Tide Holdings: morning paper, the village by day, the Fair by night. Save data, pop-ups and sound live here.
 (function () {
   const G = window.GAME, R = G.RULES, W = window.WORLD;
+  const coastMode = new URLSearchParams(location.search).has("coast");
   const $ = (id) => document.getElementById(id);
   const fullscreen = $("fullscreen");
   if (document.fullscreenEnabled) {
@@ -104,10 +106,15 @@ import { normalizeCharacter } from "./character.js";
   function title(companyDraft) {
     show(null);
     const card = el("div", null, "card");
-    card.append(el("h2", "LOW TIDE HOLDINGS"),
-      el("p", "Twelve summers ago something stopped on Saltmarsh Bay's seafront for one night. The old funfair has been wrong ever since, and full of trippings: strange things worth real money."),
-      el("p", "Run a digging company. By day, work the village and play the Corn Exchange. By night, go into the Fair yourself."));
+    card.append(el("h2", "LOW TIDE HOLDINGS"));
+    if (coastMode) card.append(el("p", "For five years, strange visitor fragments have washed ashore. Nobody saw the visitors arrive or knows why the finds keep returning."), el("p", "Scavenge the dangerous coast, study your finds with your team, and sell to dockside buyers."));
+    else card.append(el("p", "Twelve summers ago something stopped on Saltmarsh Bay's seafront for one night. The old funfair has been wrong ever since, and full of trippings: strange things worth real money."), el("p", "Run a digging company. By day, work the village and play the Corn Exchange. By night, go into the Fair yourself."));
     const params = new URLSearchParams(location.search);
+    if (coastMode) {
+      card.append(el("p", "Coast prototype: find the maintenance pass, open the gate, collect the artifact in the gas and return to shore. G toggles your mask.", "dim"));
+      card.append(button("Play coastal expedition", "btn pink", () => { audioOn(); if (!meta.company) meta.company = "Saltmarsh Recovery Co."; closeModal(); night(); }));
+      card.append(button("Visit team house", "btn ghost", () => { audioOn(); if (!meta.company) meta.company = "Saltmarsh Recovery Co."; coastHouse(); }));
+    }
     if (params.has("adult") && !params.has("2d")) card.append(el("p", "Experimental adult model in the Fair. Oilskin is unfinished; appearance choices and preview apply to the standard character only.", "dim"));
     if (meta.company) {
       card.append(el("p", `${meta.company} · day ${meta.day} · £${meta.money}`, "dim"));
@@ -207,10 +214,50 @@ import { normalizeCharacter } from "./character.js";
     } catch (error) { console.warn("3D shop unavailable; using the original shop.", error); legacy(); }
   }
 
+  let houseView = null;
+  function leaveHouse() { if (houseView) { houseView.dispose(); houseView = null; } }
   function night() {
+    leaveHouse();
     window.VILLAGE.stop(); show("dive"); purse();
     if (ac) { fairAudio = createFairAudio(ac); fairAudio.setMuted(meta.muted); }
-    window.DIVE.start({ character: normalizeCharacter(meta.character), maintenancePass: meta.maintenancePass === true, discoveredRooms: meta.discoveredRooms, night: meta.day, hearts: R.hearts + meta.up.coat, dmg: 1 + meta.up.hook, cols: R.bagCols, rows: R.bagRows + meta.up.bag, onHud: hud, onEnd: results, onBag: bagScreen, onLifeboat: lifeboat });
+    window.DIVE.start({ coast: coastMode, coastUpgrade: meta.coastUpgrade === true, character: normalizeCharacter(meta.character), maintenancePass: meta.maintenancePass === true, discoveredRooms: meta.discoveredRooms, night: meta.day, hearts: R.hearts + meta.up.coat, dmg: 1 + meta.up.hook, cols: R.bagCols, rows: R.bagRows + meta.up.bag, onHud: hud, onEnd: results, onBag: bagScreen, onLifeboat: lifeboat });
+  }
+  function coastHouse() {
+    closeModal(); show("village"); purse();
+    if (houseView) { houseView.resume(); return; }
+    try {
+      houseView = createCoastHouse($("village"), (station) => {
+        if (station === "exit") { night(); return; }
+        coastHouseMenu(station);
+      });
+    } catch (error) {
+      console.warn("House view unavailable; using menu.", error);
+      show(null); coastHouseMenu("all");
+    }
+  }
+  function coastHouseMenu(station = "all") {
+    houseView?.pause(); purse();
+    const fragments = Number.isSafeInteger(meta.coastFragments) && meta.coastFragments > 0 ? meta.coastFragments : 0;
+    const card = el("div", null, "card");
+    card.append(el("h2", station === "research" ? "RESEARCH TABLE" : station === "market" ? "DOCKSIDE BUYER" : "THE TEAM HOUSE"), el("p", `Visitor fragments: ${fragments} · Funds: £${meta.money}`));
+    if (meta.coastSignalSecured) card.append(el("p", "The signal fragment is safe. The team has a new mystery to study."));
+    else if (meta.coastUpgrade) card.append(el("p", "The signal key is ready. Return to the relay and open its east service door."));
+    else if (meta.coastResearch) card.append(el("p", "The team has cataloged the fragment and designed a signal key for the relay's east service door."));
+    else card.append(el("p", "Bring a visitor fragment home. The team can study it, or you can sell it to a dockside buyer."));
+
+    if (station !== "market" && fragments > 0 && !meta.coastResearch) card.append(button("Research a fragment", "btn", () => { meta.coastFragments = fragments - 1; meta.coastResearch = true; save(); coastHouseMenu(station); }));
+    if (station !== "research" && fragments > 0) {
+      card.append(el("p", "Dockside offers", "dim"));
+      for (const [buyer, price] of [["Local trader", 30], ["Equipment buyer", 40]]) {
+        card.append(button(`Sell one to ${buyer} · £${price}`, "btn ghost", () => { meta.coastFragments = fragments - 1; meta.money += price; save(); coastHouseMenu(station); }));
+      }
+    }
+    if (station !== "market" && meta.coastResearch && !meta.coastUpgrade) {
+      const build = button("Build signal key · £20", "btn", () => { if (meta.money < 20) return; meta.money -= 20; meta.coastUpgrade = true; save(); coastHouseMenu(station); });
+      build.disabled = meta.money < 20; card.append(build);
+    }
+    card.append(button("Begin expedition", "btn pink", () => { closeModal(); night(); }), button(houseView ? "Back to house" : "Back to title", "btn ghost", () => { if (houseView) { closeModal(); houseView.resume(); } else title(); }));
+    modal(card);
   }
   function hud(S) {
     if (!S) return;
@@ -219,9 +266,19 @@ import { normalizeCharacter } from "./character.js";
     tideClock.update({ tide: S.tide, speed: S.settings.tide, tideSeconds: R.tideSeconds, reducedMotion: S.settings.reducedMotion });
     const chargeText = S.p.charging ? (S.p.chargeTier === 2 ? "Heavy ready: full charge" : S.p.chargeTier === 1 ? "Heavy ready" : "Charging") : "";
     if (chargeNote.textContent !== chargeText) chargeNote.textContent = chargeText;
+    if (S.coast) {
+      const coast = S.coast;
+      maskButton.textContent = `Mask ${coast.maskOn ? "ON" : "OFF"} · filter ${Math.ceil(coast.filter)}%`;
+      maskButton.setAttribute("aria-pressed", String(coast.maskOn));
+      const warning = coast.inGas ? (coast.maskOn && coast.filter > 0 ? "Gas: protected · " : "GAS: EXPOSED · ") : "";
+      const objective = coast.signalFound ? "Signal fragment found: return to shore" : meta.coastUpgrade === true ? (coast.upgradeUsed ? "Find the signal fragment" : "Use the signal key at the relay") : coast.artifactFound ? "Artifact found: return to shore" : S.exploration.hasPass ? "Find the artifact beyond the gate" : "Find the maintenance pass";
+      coastStatus.textContent = `${warning}${objective}`;
+    }
   }
   $("bagBtn").onclick = () => bagScreen(); $("outBtn").onclick = () => lifeboat();
   const chargeNote = el("span", "", "loot"); chargeNote.setAttribute("role", "status"); $("diveHud").after(chargeNote);
+  const coastStatus = el("span", "", "loot"); coastStatus.setAttribute("role", "status"); coastStatus.hidden = !coastMode; chargeNote.after(coastStatus);
+  const maskButton = button("Mask OFF · filter 100%", "btn ghost", () => { window.DIVE.toggleMask(); maskButton.blur(); }); maskButton.hidden = !coastMode; maskButton.setAttribute("aria-label", "Toggle gas mask (G)"); maskButton.setAttribute("aria-pressed", "false"); $("outBtn").after(maskButton);
   const controlsButton = button("Controls", "btn ghost", () => {
     if (!window.DIVE.S || window.DIVE.S.over || !window.DIVE.input) return;
     window.DIVE.pause(true);
@@ -277,6 +334,11 @@ import { normalizeCharacter } from "./character.js";
   function results(res) {
     if (fairAudio) { fairAudio.dispose(); fairAudio = null; }
     const { kind, bag, cols } = res, { found, lost } = unpackBag(bag, cols, G.ITEMS);
+    if (res.coast?.recovered) {
+      meta.coastArtifacts = (Number.isSafeInteger(meta.coastArtifacts) && meta.coastArtifacts >= 0 ? meta.coastArtifacts : 0) + 1;
+      meta.coastFragments = (Number.isSafeInteger(meta.coastFragments) && meta.coastFragments >= 0 ? meta.coastFragments : 0) + 1;
+    }
+    if (res.coast?.signalRecovered) meta.coastSignalSecured = true;
     if (Array.isArray(res.discoveredRooms)) meta.discoveredRooms = res.discoveredRooms;
     const newPass = res.exploration?.maintenancePass === true && meta.maintenancePass !== true;
     if (newPass) meta.maintenancePass = true;
@@ -290,6 +352,11 @@ import { normalizeCharacter } from "./character.js";
     const card = el("div", null, "card");
     card.append(el("h2", { out: "SAFE OUT", lifeboat: "PULLED OUT", dead: "WASHED UP", swept: "THE SEA CAME IN" }[kind]),
       el("p", { out: "You climb back over the gate, pockets clinking.", lifeboat: usedVoucher ? "The lifeboat crew hauls you aboard. Tom's voucher covered the fare." : `The lifeboat crew hauls you aboard. £${charge} for their trouble.`, dead: "You went down in the dark. The lifeboat crew found you at dawn, and only your safe pocket.", swept: "The tide caught you. Half your bag went with it." }[kind]));
+    if (res.coast?.recovered) card.append(el("p", "Coast expedition complete: visitor artifact secured."));
+    else if (res.coast?.lost) card.append(el("p", "The visitor artifact was lost. Return to find another."));
+    else if (res.coast && !res.coast.signalRecovered && !res.coast.signalLost) card.append(el("p", "The visitor artifact is still on the coast."));
+    if (res.coast?.signalRecovered) card.append(el("p", "The signal fragment is safe. The team can study it at home."));
+    else if (res.coast?.signalLost) card.append(el("p", "The signal fragment was lost. Return to recover another."));
     if (newPass) card.append(el("p", "Maintenance pass secured. You can use it on future dives."));
     if (res.exploration?.passLost) card.append(el("p", "The maintenance pass was lost. Find it again on your next dive."));
     if (!saved) {
@@ -301,7 +368,8 @@ import { normalizeCharacter } from "./character.js";
     const list = el("div", null, "row"); found.forEach((w) => { const t = el("span", null, "row"); t.append(G.iconCanvas(w.key, 28), el("span", G.ITEMS[w.key].name + (w.salted ? " (salted)" : ""))); list.append(t); });
     card.append(found.length ? list : el("p", "Nothing to show for it.", "dim"));
     if (lost.length) card.append(el("p", `Rust got into: ${lost.join(", ")}.`, "dim"));
-    card.append(el("p", "It all goes in the warehouse. Sell at the Corn Exchange, or hold out for a better price.", "dim"), button("Sleep till morning", "btn pink", () => { resultSaveRecovered = null; closeModal(); morning(false); }));
+    if (res.coast) card.append(el("p", "Take your finds to the team house to research them or compare dockside offers.", "dim"), button("Return to team house", "btn pink", () => { resultSaveRecovered = null; coastHouse(); }));
+    else card.append(el("p", "It all goes in the warehouse. Sell at the Corn Exchange, or hold out for a better price.", "dim"), button("Sleep till morning", "btn pink", () => { resultSaveRecovered = null; closeModal(); morning(false); }));
     modal(card);
   }
 

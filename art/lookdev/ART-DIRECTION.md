@@ -1,5 +1,7 @@
 # Saltmarsh: Midway visual target
 
+**Historical benchmark, not the current art brief.** The later visual interview established a varied generated coast rather than a fixed fairground, and no ordinary fog. Use `docs/world-lore.md` and `docs/model-production-plan.md` for the current direction; retain this document as a record of the earlier prototype.
+
 The concept image `../concepts/midway-direction-v1.png` was generated with the built-in image tool as a reference, not a runtime asset. It depicts a 1979 English seaside fair with weathered timber, oxidised fittings and isolated warm bulbs in cold fog. It is not a claim about final in-game fidelity.
 
 - Camera: existing roughly 55-degree orthographic view; retain clear 480 × 320 gameplay coordinates.

@@ -7,9 +7,9 @@
     left: ["key:KeyA", "key:ArrowLeft"], right: ["key:KeyD", "key:ArrowRight"],
     attack: ["key:KeyJ", "mouse:0", "pad:2"], dash: ["key:Space", "pad:1"],
     interact: ["key:KeyE", "pad:0"], bag: ["key:Tab", "pad:9"],
-    lifeboat: ["key:KeyQ", "pad:8"], pause: ["key:Escape", "pad:7"]
+    lifeboat: ["key:KeyQ", "pad:8"], pause: ["key:Escape", "pad:7"], mask: ["key:KeyG", "pad:3"]
   };
-  const names = { up: "Move up", down: "Move down", left: "Move left", right: "Move right", attack: "Swing", dash: "Dash", interact: "Interact", bag: "Bag", lifeboat: "Lifeboat", pause: "Pause" };
+  const names = { up: "Move up", down: "Move down", left: "Move left", right: "Move right", attack: "Swing", dash: "Dash", interact: "Interact", bag: "Bag", lifeboat: "Lifeboat", pause: "Pause", mask: "Gas mask" };
   const presets = {
     left: { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", attack: "KeyR", dash: "Space", interact: "KeyE", bag: "KeyF", lifeboat: "KeyQ", pause: "Escape" },
     right: { up: "Numpad8", down: "Numpad5", left: "Numpad4", right: "Numpad6", attack: "Numpad1", dash: "Numpad0", interact: "Numpad2", bag: "Numpad3", lifeboat: "Numpad7", pause: "Escape" }
@@ -21,7 +21,7 @@
     if (!input || input.v !== 1 || !input.bindings) throw new Error("Invalid controls code");
     const result = {};
     for (const action of Object.keys(defaults)) {
-      const slots = input.bindings[action];
+      const slots = action === "mask" && input.bindings[action] === undefined ? defaults.mask : input.bindings[action];
       if (!Array.isArray(slots) || (slots.length !== 2 && !(action === "attack" && slots.length === 3)) || !slots.every(valid)) throw new Error("Invalid controls code");
       result[action] = slots.slice();
       if (action === "attack" && slots.length === 2) result[action].push("pad:2");
