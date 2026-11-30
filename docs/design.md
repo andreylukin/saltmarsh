@@ -38,7 +38,13 @@ Sources: `world-lore.md`, `coastline-first-slice.md` and the owner's answers on 
 - **The mask:** a full-face industrial mask, put on by hand, quickly, while moving. A worn mask uses its filter canister more slowly in clean air than in gas.
 - **Combat:** a regular part of expeditions, faster and built around dodging. Artifact-powered devices matter more over time. After defeat, anything outside the safe pocket can be recovered from where you fell, but others can reach it first.
 - **Artifacts:** unfamiliar device fragments in handcrafted families. Combinations and locations are generated per world. Dangerous ones must be tested or identified, not auto-revealed.
-- **Team:** two or three close local collaborators at the house, with their own tensions. Their relationship with you depends on what you do and bring home.
+- **Setting:** a fictional stretch of British coast, region unnamed. Currency is pounds.
+- **Player character:** one fixed, named protagonist, a local coastal repairer who started scavenging because the work pays better than boat engines. No character creator and no chosen backgrounds. Name, look and voice are still open (see below).
+- **Team:** three close local collaborators at the house, with their own tensions. Each one pulls on the game's central choice, selling a find versus keeping it. Their relationship with you depends on what you do and bring home.
+  - **The researcher** wants to know why the visitors came and wants to keep finds for study.
+  - **The builder** turns finds into equipment and is cautious about gas and dangerous parts.
+  - **The contact** works the dockside, hears the rumours and deals with buyers, and is tempted by the money.
+  - Names, ages, histories and personalities are open. Any names used so far are placeholders.
 - **Claude, bring your own key:**
   - The game must be fully playable with no key. Authored text is the real game.
   - The player may paste their own OpenRouter or Anthropic key in settings, kept in their browser. We never ship a key.
@@ -66,14 +72,19 @@ Each needs the owner. Do not build on a guess.
 1. Defeat and recovery rules, and safe-pocket capacity.
 2. Combat controls and the non-lethal equipment.
 3. Gas arrival tells and timing.
-4. Identity of the player character, the team, rival crews and buyers.
+4. Names, looks, voices and histories for the protagonist and the three team members, and who the rival crews and buyers are.
 5. The first coast's size and landmarks, and how travel between areas unlocks.
 6. The first artifact families, hazards and combinations.
 7. Where Claude is used under BYOK, if at all, and the cost warning shown to the player.
-8. Money and currency (the old design used pounds).
-9. Which funfair content survives.
-10. Browser and hardware targets. These are measured, not guessed (see M0).
+8. Which funfair content survives.
+9. Browser and hardware targets. These are measured, not guessed (see M0).
 
 ## Tech
 
 Plain JavaScript modules, Three.js, built with Vite and served by a Cloudflare Worker. Save data lives in the browser's localStorage, with migration tests. WebAssembly is not chosen. Add it only if profiling shows a need. The Worker's Claude route is a leftover of the old design: under BYOK it is not needed to hold a key. Public hosting and the Access lock are covered in `docs/deploy.md` and M0 of the roadmap.
+
+## Decision log
+
+- **30 Nov 2026:** the coast is the game; the funfair may return as a location. Browser only. BYOK for Claude. Title: Strandline.
+- **30 Nov 2026:** a fictional British coast, pounds. A fixed protagonist, motivated by plain trade. Three team members: researcher, builder, contact.
+- Still to decide: art direction, then the remaining open decisions above.

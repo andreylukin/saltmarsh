@@ -45,6 +45,9 @@ Cliff, rock, pier and shore pieces from the free shortlist in `docs/parallel-pro
 **M1-5. Mask on, mask off.** Owns: `prototype/player-animation.js`, `prototype/adult-player-animation.js`, tests.
 The quick manual mask action while moving, with animation and a visible state. Done when it works in both walking and dodging.
 
+**M1-6. Retire the character creator and the Old Tom choice.** Owns: `prototype/character.js`, `prototype/village.js`, `prototype/main.js`, the character and Tom tests, a save migration. Depends on the owner's protagonist decisions.
+The game now has one fixed protagonist, so the creator, the backgrounds and the Old Tom choice (`tomFairTalk`) belong to the old design. Remove them behind the funfair flag first, not from the saves. Existing saves keep their data and still load, with a migration and a regression test (the production docs require both). Done when the coast flow never shows the creator and old saves still open.
+
 ## Order
 
-M0-1 to M0-3 and M0-6 to M0-8 can run in parallel (no shared files). M0-2 touches `CLAUDE.md` and the Worker, so run it alone. M0-4 and M0-5 need the owner's decisions. M1 starts after M0, and M1-2 comes before M1-3 to M1-5.
+M0-1 to M0-3 and M0-6 to M0-8 can run in parallel (no shared files). M0-2 touches `CLAUDE.md` and the Worker, so run it alone. M0-4 and M0-5 need the owner's decisions. M1 starts after M0, and M1-2 comes before M1-3 to M1-5. M1-6 touches `main.js` and save code, so run it alone.
