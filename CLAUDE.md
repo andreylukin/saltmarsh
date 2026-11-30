@@ -1,4 +1,4 @@
-# Saltmarsh (Low Tide Holdings): notes for agents
+# Strandline (repo: saltmarsh): notes for agents
 
 Read `docs/design.md` first, then `docs/world-lore.md`. The game is a coastal expedition game; the funfair design is archived (`docs/archive/`). Milestones: `docs/ROADMAP.md`.
 

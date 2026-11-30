@@ -1,8 +1,8 @@
-# Saltmarsh: design
+# Strandline: design
 
 Version 0.2, 30 November 2026. Replaces the funfair design (now `docs/archive/design-funfair-v0.1.md`). A living document: if the game and this file disagree, fix one of them the same day.
 
-The repo and package are still named `saltmarsh` / `low-tide-holdings`. The working title is open (see Open decisions).
+**Title: Strandline** (chosen by the owner, 30 November 2026). A strandline is the row of debris the tide leaves on a beach, which is what the artifacts are. The repo and package are still named `saltmarsh` / `low-tide-holdings`; renaming them is a separate, approved step. A name search found no game with this title, but trademark and domain checks are not done (see `docs/title-check.md`).
 
 ## Source of truth
 
@@ -63,17 +63,16 @@ Not built: per-player coast generation, the hand-drawn map, gas and filters as a
 
 Each needs the owner. Do not build on a guess.
 
-1. Working title, and whether "Saltmarsh" stays.
-2. Defeat and recovery rules, and safe-pocket capacity.
-3. Combat controls and the non-lethal equipment.
-4. Gas arrival tells and timing.
-5. Identity of the player character, the team, rival crews and buyers.
-6. The first coast's size and landmarks, and how travel between areas unlocks.
-7. The first artifact families, hazards and combinations.
-8. Where Claude is used under BYOK, if at all, and the cost warning shown to the player.
-9. Money and currency (the old design used pounds).
-10. Which funfair content survives.
-11. Browser and hardware targets. These are measured, not guessed (see M0).
+1. Defeat and recovery rules, and safe-pocket capacity.
+2. Combat controls and the non-lethal equipment.
+3. Gas arrival tells and timing.
+4. Identity of the player character, the team, rival crews and buyers.
+5. The first coast's size and landmarks, and how travel between areas unlocks.
+6. The first artifact families, hazards and combinations.
+7. Where Claude is used under BYOK, if at all, and the cost warning shown to the player.
+8. Money and currency (the old design used pounds).
+9. Which funfair content survives.
+10. Browser and hardware targets. These are measured, not guessed (see M0).
 
 ## Tech
 
