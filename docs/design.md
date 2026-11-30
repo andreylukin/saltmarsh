@@ -56,6 +56,17 @@ Sources: `world-lore.md`, `coastline-first-slice.md` and the owner's answers on 
 
 Neptune's Wonderland, the old funfair and pier from the first prototype, is kept as a possible late location on the coast, not the spine. The existing dive engine already runs the coast prototype (`DIVE.start({ coast: true })`), so the combat and room code is shared. Which parts of the funfair content survive is open. The village, Corn Exchange, Gazette and Vera Cormorant belong to the old design and are not part of the game unless re-argued and re-added.
 
+## Art direction
+
+Decided (30 November 2026):
+- **People are pre-rendered directional sprites.** Each character is built once as a 3D master, then baked into sprites for each facing and animation (idle, run, attack, dodge, mask on and off). The coast prototype already draws the player this way (`scripts/bake-coastal-sprites.mjs`). Camera and sprite scale are fixed by a visual contract (roadmap M1-1), so changing the camera later means re-baking.
+- **The concept art is a reference, not a target.** `art/concepts/character-style-selected.png` gives the mood, palette and silhouette: a long weathered oilskin, a knit sweater, a round-lens mask with a side canister, a canvas satchel and rubber boots. At the game camera only the silhouette reads, so the silhouette is what gets reviewed.
+- **Mood:** grounded adult proportions, restrained colour, weathered materials, limited warm light. The blue-green gas is the one saturated colour. No ordinary fog, toy-like proportions or candy colours.
+
+Proposed, not yet confirmed:
+- **Environment:** stylized and grounded rather than photoreal. Free CC0 kits (Poly Haven, Quaternius) graded to one palette, with simple shapes that read at the elevated camera. This was option 2 in the discussion and the owner has not confirmed it separately.
+- **On-screen scale:** the character is about 30 px tall at 1280x720, and the HUD takes the top 190 px. Enlarging the character and shrinking the HUD is proposed as part of M1.
+
 ## Where we are
 
 A fixed-layout coastal expedition, reachable at `?coast&lookdev&adult`, with:
@@ -77,7 +88,9 @@ Each needs the owner. Do not build on a guess.
 6. The first artifact families, hazards and combinations.
 7. Where Claude is used under BYOK, if at all, and the cost warning shown to the player.
 8. Which funfair content survives.
-9. Browser and hardware targets. These are measured, not guessed (see M0).
+9. Whether AI-generated art may ship (the deck texture and concept images so far were generated; the concepts are references only), and how that is disclosed.
+10. Environment style, on-screen scale and HUD size (see Art direction, proposed).
+11. Browser and hardware targets. These are measured, not guessed (see M0).
 
 ## Tech
 
@@ -87,4 +100,5 @@ Plain JavaScript modules, Three.js, built with Vite and served by a Cloudflare W
 
 - **30 Nov 2026:** the coast is the game; the funfair may return as a location. Browser only. BYOK for Claude. Title: Strandline.
 - **30 Nov 2026:** a fictional British coast, pounds. A fixed protagonist, motivated by plain trade. Three team members: researcher, builder, contact.
-- Still to decide: art direction, then the remaining open decisions above.
+- **30 Nov 2026:** people are pre-rendered directional sprites (option 3). Environment style, the AI-art policy and the on-screen scale are proposed or open.
+- Still to decide: the remaining open decisions above.

@@ -34,7 +34,7 @@ List every localStorage key, its version, its migration and its test. Flag gaps 
 Write down the fixed camera angle, world units, character height, tile size and screen sizes, from what the coast scene does today. The owner approves it.
 
 **M1-2. Character decision.** Owns: `docs/production/character-decision.md`.
-Compare the current candidates (standard character, adult oilskin, experimental coat) against the visual contract: screenshots at the real camera, triangle and texture counts, license status. Recommend one. The owner decides. No new assets are made.
+Compare the current candidates (standard character, adult oilskin, experimental coat) against the visual contract: screenshots at the real camera, triangle and texture counts, license status. Recommend one 3D master to bake from. The owner decides. No new assets are made.
 
 **M1-3. Gas, rendered.** Owns: `prototype/coast-visual.js`, new tests.
 The iridescent blue-green gas as a visible, readable effect that is not fog, within the M0-6 budget, with a reduced-motion version. Done when the owner reviews it in the running game.
@@ -42,11 +42,14 @@ The iridescent blue-green gas as a visible, readable effect that is not fog, wit
 **M1-4. Coastal kit.** Owns: new files under `public/models/coast/`, `docs/asset-licenses.md`.
 Cliff, rock, pier and shore pieces from the free shortlist in `docs/parallel-production-plan.md` (Poly Haven, Quaternius), each with recorded license and size, optimized with the existing glTF tooling. Build one reference scene from them.
 
-**M1-5. Mask on, mask off.** Owns: `prototype/player-animation.js`, `prototype/adult-player-animation.js`, tests.
+**M1-5. Mask on, mask off.** (Baked into the sprite sets: re-bake each facing.) Owns: `prototype/player-animation.js`, `prototype/adult-player-animation.js`, tests.
 The quick manual mask action while moving, with animation and a visible state. Done when it works in both walking and dodging.
 
 **M1-6. Retire the character creator and the Old Tom choice.** Owns: `prototype/character.js`, `prototype/village.js`, `prototype/main.js`, the character and Tom tests, a save migration. Depends on the owner's protagonist decisions.
 The game now has one fixed protagonist, so the creator, the backgrounds and the Old Tom choice (`tomFairTalk`) belong to the old design. Remove them behind the funfair flag first, not from the saves. Existing saves keep their data and still load, with a migration and a regression test (the production docs require both). Done when the coast flow never shows the creator and old saves still open.
+
+**M1-7. Screen scale and HUD.** Owns: `prototype/index.html`, `prototype/dive-hud.js`, CSS, `tests/dive-hud.mjs`. Depends on M1-1.
+Make the character read larger at 1280x720 and give the play area more of the screen. Replace the funfair-era HUD leftovers (the "LOW TIDE HOLDINGS" title, ticket-stub health) with coast-appropriate ones, keeping accessibility options. Done when the owner approves screenshots at 1280x720 and 1920x1080.
 
 ## Order
 

@@ -33,7 +33,8 @@ Make the repo a safe place to build a game.
 
 One coastal scene that looks like the game, before any content is scaled up.
 
-- The approved adult character (or an explicit decision to change direction) at the real camera: idle, run, attack, dodge, mask on and off.
+- The approved adult character, as a 3D master baked into directional sprites at the real camera: idle, run, attack, dodge, mask on and off. Or an explicit decision to change direction.
+- Character scale and HUD size reviewed: the figure is about 30 px tall at 1280x720 and the HUD takes the top 190 px.
 - Cliff-and-shore kit, restrained lighting and the blue-green gas, within the M0 budgets.
 - Readable at the game camera, and at the supported window sizes.
 
