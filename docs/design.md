@@ -1,58 +1,102 @@
-# Low Tide Holdings: design
+# Strandline: design
 
-Version 0.1, 27 November 2026. A living document.
+Version 0.2, 30 November 2026. Replaces the funfair design (now `docs/archive/design-funfair-v0.1.md`). A living document: if the game and this file disagree, fix one of them the same day.
+
+**Title: Strandline** (chosen by the owner, 30 November 2026). A strandline is the row of debris the tide leaves on a beach, which is what the artifacts are. The repo and package are still named `saltmarsh` / `low-tide-holdings`; renaming them is a separate, approved step. A name search found no game with this title, but trademark and domain checks are not done (see `docs/title-check.md`).
+
+## Source of truth
+
+- This file: the pitch, pillars, what is decided, what is open.
+- `docs/world-lore.md`: the world, in the owner's words from the visual interview. Where this file and lore disagree, lore wins until the owner says otherwise.
+- `docs/ROADMAP.md`: milestones, exit tests and status.
+- `docs/coastline-first-slice.md`: the scope and acceptance for the first playable slice.
+- Production process and asset rules: `docs/parallel-production-plan.md`, `docs/asset-production-workflow.md`, `docs/production/`.
 
 ## Pitch
-Saltmarsh Bay, an English seaside town, 1979. Twelve summers ago something stopped on the seafront for one night and left. Nobody saw it. The old funfair, Neptune's Wonderland, has been wrong ever since: rides turn by themselves, the air bites, and the place is full of *trippings*, strange objects worth real money.
 
-You run a small excavation company. By night you go into the Fair yourself. By day you run the business: the village, the market, your crew and your rival.
+1979. For five years, strange visitor fragments have washed up on coastlines around the world, along with a blue-green gas that makes people and animals reckless. Nobody saw the visitors arrive. You are a local coastal repairer who scavenges the coast for the fragments. At the house, a small team identifies, tests and combines them into equipment that opens more of the coast. Buyers on the dockside market want the finds too, and you choose what to sell and what to keep for research.
+
+Tone: grounded, dark, mysterious, lonely and contemplative between dangerous moments. Weathered oilskins, ordinary tools, restrained colour, limited warm light. Adult proportions. No toy-like or candy-coloured look, and no ordinary fog (the gas is the thing you can see).
 
 ## Pillars
-1. **Two lives.** Night is real-time action in the Fair; day is a company to run in a village you walk around.
-2. **A world that remembers.** Villagers and crew remember what you did. The morning paper reports what actually happened.
-3. **The game owns the truth; Claude gives it a voice.** Code decides prices, damage, loot, loyalty and who is lying. Claude writes and speaks for people and the paper, from facts the game hands it.
-4. **Greed against safety, everywhere.** The tide, your bag, when to sell, how far to trust your crew.
-5. **A fixed world.** One town, one cast, one map, one calendar, one set of rules, so you can come back and know the place.
 
-## Exploration direction
-Prioritize a connected place the player learns over repeated shop-and-loot runs: blocked routes, discoveries, returning with new access, and meaningful shortcuts. Keep the town and its economy as supporting systems, not the primary measure of progress. Take inspiration from the exploration and backtracking structure of *Metroid*, without copying its characters, settings, art, or level designs. The current slice retains the existing overhead camera; a side-scrolling conversion is not implied.
+1. **Your own coast.** Every player gets a unique, persistent fictional coastline. You learn it by exploring and record it on a hand-drawn map you add notes to.
+2. **Equipment is progression.** Finds become tools: traversal, protection, weapons, non-lethal gear. Routes open because of what you built, and you go back for them.
+3. **Tension you can recover from.** Gas, tides and filter canisters create pressure with no strict expedition timer. Defeat costs you, but you can always get back on your feet.
+4. **People remember.** Rescue, harm, trade and secrets change how the team, buyers and rival crews treat you. The game decides what happened; nothing is left to a language model.
+5. **A mystery you choose to chase.** Why the visitors came and why the artifacts keep returning are never fully answered. Fragments come from self-directed discovery.
 
-The first prototype has a stable Fair layout with a maintenance gate on the boss route and a pass on a separate branch. The player must carry the pass out safely to keep it for later dives; a previously secured pass is retained after defeat. Normal encounters can be bypassed, while boss encounters lock the room. This is a first key-and-route experiment, not yet a full ability-driven exploration campaign.
+## Decided
 
-## World
-- **The Visit:** whatever stopped on the seafront for one night. The town calls the visitors **the Daytrippers**.
-- **The Fair:** Neptune's Wonderland, the old funfair and pier. Only safe to enter at low tide.
-- **Trippings:** what the Daytrippers left behind. Everyone calls finds this.
-- **Gleaners:** people who go into the Fair.
-- **Spring tide:** the twice-monthly surge that reshuffles the Fair.
-- **Places:** the Corn Exchange (old grain hall, now the market), the Saltmarsh Gazette, the Drowned Gull (pub), the Institute (buys trippings for study), Cormorant Salvage Ltd. (the rival), your office.
-- **People so far:** Old Tom Pike (retired gleaner, usually right), Marge Doyle (Exchange floor, knows prices), Dr. Okafor (Institute), Vera Cormorant (rival owner, lies).
+Sources: `world-lore.md`, `coastline-first-slice.md` and the owner's answers on 30 November 2026.
 
-## Core loop
-Morning: the Gazette moves prices. Day: walk the village, trade, talk, sell to private buyers, upgrade. Night: one dive into the Fair; what you bring back goes to the warehouse. Sleep, and the next paper reports how you did.
+- **Platform:** desktop browser only. No phones or tablets, no native or console build. Direct web link.
+- **Camera:** fixed, turned, elevated view with world-relative movement.
+- **Spine:** the coastal expedition loop: prepare, explore, recover an artifact, return, research or sell, build, revisit.
+- **Expeditions:** solo. Early ones are about 10 to 20 minutes and grow longer. The tide is predictable enough to plan around, and tide-exposed routes are the main traversal challenge.
+- **First release scope:** one deep, mostly wild region of a few large connected areas, defined by rocky cliffs and sea caves.
+- **The mask:** a full-face industrial mask, put on by hand, quickly, while moving. A worn mask uses its filter canister more slowly in clean air than in gas.
+- **Combat:** a regular part of expeditions, faster and built around dodging. Artifact-powered devices matter more over time. After defeat, anything outside the safe pocket can be recovered from where you fell, but others can reach it first.
+- **Artifacts:** unfamiliar device fragments in handcrafted families. Combinations and locations are generated per world. Dangerous ones must be tested or identified, not auto-revealed.
+- **Setting:** a fictional stretch of British coast, region unnamed. Currency is pounds.
+- **Player character:** one fixed, named protagonist, a local coastal repairer who started scavenging because the work pays better than boat engines. No character creator and no chosen backgrounds. Name, look and voice are still open (see below).
+- **Team:** three close local collaborators at the house, with their own tensions. Each one pulls on the game's central choice, selling a find versus keeping it. Their relationship with you depends on what you do and bring home.
+  - **The researcher** wants to know why the visitors came and wants to keep finds for study.
+  - **The builder** turns finds into equipment and is cautious about gas and dangerous parts.
+  - **The contact** works the dockside, hears the rumours and deals with buyers, and is tempted by the money.
+  - Names, ages, histories and personalities are open. Any names used so far are placeholders.
+- **Claude, bring your own key:**
+  - The game must be fully playable with no key. Authored text is the real game.
+  - The player may paste their own OpenRouter or Anthropic key in settings, kept in their browser. We never ship a key.
+  - Claude only voices characters from facts the game hands it, and its text is shown as plain text and never changes game state.
+  - Where Claude is used is open (see below).
+- **Rights:** original world only. *Roadside Picnic* inspired the idea and is under copyright: never use its title, names, characters, artifacts or text, and never the S.T.A.L.K.E.R. name. Don't use Baldur's Gate names, assets or text.
 
-## Systems in the prototype
-- **Dive:** connected rooms with optional ordinary fights, a locked boss encounter, chests, a 4-minute tide, a lifeboat (£15) or a walk out through the gate. Die and you keep only the top row of your bag.
-- **Bag puzzle:** a Rusty Key ruins the item to its right when you get home; a Backwards Shell "salts" its neighbours (+25% value).
-- **Corn Exchange:** each kind of tripping has a price that drifts toward a fair value that news changes, with daily noise, rival dumping and your own trades (selling pushes down, buying pushes up, with a buy/sell gap so flipping loses money).
-- **Gazette:** each day's event (from a fixed list) plus yesterday's movers, written up by Claude from those facts only.
-- **Tips:** each villager knows something about tomorrow's news, with a truth rate. Vera lies on purpose.
-- **Private buyers:** haggling. Their faces show whether your price is a steal or too high; you can talk an item up in plain words, and the game decides whether it worked.
+## The funfair, as a location
 
-## Next
-1. **Your explorer crew.** Hire at the Drowned Gull. Each has a history, a skill and a want. They level up, lead their own digs or come into the Fair with you. Loyalty moves with pay against the rival's offers, credit in the paper, danger, and kept or broken promises. There are warning signs before anyone turns. When someone flips, they skim, sell your maps, poach crew, front-run your sales, or leave to found a rival company that remembers everything.
-2. **More intense, more unique, more real.** Ground it in 1979 Britain: power cuts, strikes, the Winter of Discontent, seaside towns emptying as families fly to Spain on package holidays. Let real-world pressures hit the town and the market.
-3. **Enemies with their own quirks.** Every creature should have a learnable habit or a weakness, not just more health.
-4. **Sometimes it's people, and you don't know.** Some figures in the Fair are rival gleaners, lost locals, or something wearing a person. You can't always tell. Hurting a person has consequences: the police, the paper, your reputation, your crew.
-5. **Later:** company shares on the Exchange, going public, buying out Cormorant.
+Neptune's Wonderland, the old funfair and pier from the first prototype, is kept as a possible late location on the coast, not the spine. The existing dive engine already runs the coast prototype (`DIVE.start({ coast: true })`), so the combat and room code is shared. Which parts of the funfair content survive is open. The village, Corn Exchange, Gazette and Vera Cormorant belong to the old design and are not part of the game unless re-argued and re-added.
 
-## What Claude does
-Plays villagers, crew and the rival; writes the Gazette and rumours; turns a player's sales pitch into a tactic the game can score. It never decides outcomes, never invents prices or events, and its text is always shown as plain text.
+## Art direction
+
+Decided (30 November 2026):
+- **People are pre-rendered directional sprites.** Each character is built once as a 3D master, then baked into sprites for each facing and animation (idle, run, attack, dodge, mask on and off). The coast prototype already draws the player this way (`scripts/bake-coastal-sprites.mjs`). Camera and sprite scale are fixed by a visual contract (roadmap M1-1), so changing the camera later means re-baking.
+- **The concept art is a reference, not a target.** `art/concepts/character-style-selected.png` gives the mood, palette and silhouette: a long weathered oilskin, a knit sweater, a round-lens mask with a side canister, a canvas satchel and rubber boots. At the game camera only the silhouette reads, so the silhouette is what gets reviewed.
+- **Mood:** grounded adult proportions, restrained colour, weathered materials, limited warm light. The blue-green gas is the one saturated colour. No ordinary fog, toy-like proportions or candy colours.
+
+- **Environment:** stylized and grounded rather than photoreal. Free CC0 kits (Poly Haven, Quaternius) graded to one palette, with simple shapes that read at the elevated camera.
+- **On-screen scale:** a bigger character and a smaller HUD. Today the figure is about 30 px tall at 1280x720 and the HUD takes the top 190 px. This is roadmap issue M1-7.
+- **AI-generated art is allowed** in the shipped game. Every generated asset still records its tool, prompt, date and the tool's usage terms in the asset manifest, and still passes the same review at the real camera as any other asset. A generated image is not automatically cleared for commercial use: check the tool's terms before shipping it.
+
+## Where we are
+
+A fixed-layout coastal expedition, reachable at `?coast&lookdev&adult`, with:
+- an experimental adult oilskin character and directional sprites,
+- a team house and dockside market that are menus,
+- one pass-and-artifact loop.
+
+Not built: per-player coast generation, the hand-drawn map, gas and filters as a real system, the tide, team characters, rival crews, the artifact catalog and combinations. The art is provisional and the character is not approved.
+
+## Open decisions
+
+Each needs the owner. Do not build on a guess.
+
+1. Defeat and recovery rules, and safe-pocket capacity.
+2. Combat controls and the non-lethal equipment.
+3. Gas arrival tells and timing.
+4. Names, looks, voices and histories for the protagonist and the three team members, and who the rival crews and buyers are.
+5. The first coast's size and landmarks, and how travel between areas unlocks.
+6. The first artifact families, hazards and combinations.
+7. Where Claude is used under BYOK, if at all, and the cost warning shown to the player.
+8. Which funfair content survives.
+9. Browser and hardware targets. These are measured, not guessed (see M0).
 
 ## Tech
-The prototype is plain JavaScript and canvas with no build step. Inside claude.ai it calls Claude through the artifact runtime (`claude.use("sample")`) on the player's own account; anywhere else it falls back to written lines. A standalone release needs a small server that holds the Anthropic API key and calls the model for the page.
 
-## Inspiration and rights
-- *Roadside Picnic* (Strugatsky brothers, 1972) for the idea of a zone left behind by visitors and the people who scavenge it. The book is under copyright (to about 2082 in Europe, about 2067 in the US): use none of its title, names, characters, artifacts or text.
-- *Moonlighter* and its sequel for the dungeon-by-night, shop-by-day loop.
-- *S.T.A.L.K.E.R.* is a trademark; don't use the name.
+Plain JavaScript modules, Three.js, built with Vite and served by a Cloudflare Worker. Save data lives in the browser's localStorage, with migration tests. WebAssembly is not chosen. Add it only if profiling shows a need. The Worker's Claude route is a leftover of the old design: under BYOK it is not needed to hold a key. Public hosting and the Access lock are covered in `docs/deploy.md` and M0 of the roadmap.
+
+## Decision log
+
+- **30 Nov 2026:** the coast is the game; the funfair may return as a location. Browser only. BYOK for Claude. Title: Strandline.
+- **30 Nov 2026:** a fictional British coast, pounds. A fixed protagonist, motivated by plain trade. Three team members: researcher, builder, contact.
+- **30 Nov 2026:** people are pre-rendered directional sprites. Stylized grounded environment confirmed. Bigger character and smaller HUD. AI-generated art is allowed, with provenance recorded.
+- Still to decide: the remaining open decisions above.
