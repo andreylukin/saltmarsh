@@ -22,7 +22,7 @@ Controls: WASD or arrows to walk, E or click to visit someone. In the Fair: tap 
 ## Status
 Round 1 prototype: village square, Corn Exchange with moving prices, the morning Gazette, four villagers with tips, private buyers who haggle, upgrades, and the night dive.
 
-Next: your explorer crew (hiring, levels, loyalty, betrayal). See `docs/design.md`.
+Direction (draft): the coast is the game and the funfair becomes one location inside it. See `docs/design.md` and `docs/ROADMAP.md`. The funfair-era plans are in `docs/archive/`.
 
 ## Deploy
 https://saltmarsh.app, behind Google sign-in via Cloudflare Access: see `docs/deploy.md`.
