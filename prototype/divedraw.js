@@ -93,10 +93,11 @@
     circle(p.x - p.fy * 7, p.y + p.fx * 7, 2.5, C.yellow);
   }
   function minimap(S, RW) {
-    const rooms = Object.values(S.floor.rooms), s = 9, ox = RW - 4 * (s + 2) - 22, oy = 22;
+    const rooms = Object.values(S.floor.rooms), s = 9, width = S.floor.width ?? 4, height = S.floor.height ?? 3;
+    const ox = RW - width * (s + 2) - 22, oy = 22;
     ctx.save();
-    ctx.fillStyle = "#101927e6"; ctx.fillRect(ox - 5, 10, 53, 49);
-    ctx.fillStyle = "#d2c7b1"; ctx.font = font(6, 600); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText("FAIR MAP", ox, 17);
+    ctx.fillStyle = "#101927e6"; ctx.fillRect(ox - 5, 10, width * 11 + 9, height * 11 + 16);
+    ctx.fillStyle = "#d2c7b1"; ctx.font = font(6, 600); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(S.floor.generated ? "COAST MAP" : "FAIR MAP", ox, 17);
     for (const r of rooms) if (r.seen) {
       const x = ox + r.x * (s + 2), y = oy + r.y * (s + 2);
       for (const side of Object.keys(r.doors)) {
@@ -130,6 +131,7 @@
     floor(S.room, RW, RH);
     const tw = 6 + S.tide * 40 + (S.settings.reducedMotion ? 0 : Math.sin(t / 500) * 2);
     ctx.fillStyle = `rgba(${C.teal},${0.12 + S.tide * 0.35})`; ctx.fillRect(0, 0, RW, tw); ctx.fillRect(0, RH - tw, RW, tw); ctx.fillRect(0, 0, tw, RH); ctx.fillRect(RW - tw, 0, tw, RH);
+    if (S.floor.generated && S.room.gas) { ctx.fillStyle = "rgba(32,160,120,.23)"; ctx.fillRect(0, 0, RW, RH); }
     walls(S);
     for (const p of S.room.props) prop(p);
     if (S.cup) {
@@ -141,6 +143,11 @@
     if (S.room.chest) chest(S.room.chest, t);
     const pass = S.room.explorationPickup;
     if (pass && !pass.claimed) { circle(pass.x, pass.y, 11, "rgba(218,181,100,.3)"); ctx.fillStyle = "#e5c57d"; ctx.fillRect(pass.x - 5, pass.y - 7, 10, 14); ctx.fillStyle = "#423c32"; ctx.fillRect(pass.x - 3, pass.y - 3, 6, 2); }
+    const artifact = S.room.artifactPickup;
+    if (S.floor.generated && artifact && !artifact.claimed) {
+      circle(artifact.x, artifact.y, 12, "rgba(95,211,198,.35)");
+      circle(artifact.x, artifact.y, 5, "#8ee5cf");
+    }
     for (const it of S.room.loot) { const b = Math.sin(t / 220 + it.x) * 1.5; circle(it.x, it.y + b, 10, "rgba(255,242,168,.22)"); G.drawIcon(ctx, it.key, it.x, it.y + b, 15); }
     for (const s of S.shots) { circle(s.x, s.y, s.r + 1, "rgba(255,159,200,.45)"); circle(s.x, s.y, s.r - 1.5, "#ffd6e8"); }
     for (const e of S.enemies) enemy(e, t);

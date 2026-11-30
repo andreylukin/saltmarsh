@@ -1,3 +1,5 @@
+import { generateCoast, toDiveFloor } from "./coast-gen.js";
+
 // Browser-independent dive rules. A simulation instance owns its state and random stream.
 export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) {
   const RW = 480, RH = 320, WALL = 16, GAP = 26;
@@ -139,25 +141,25 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
       S.enemies.push(spawn(t, x, y));
     }
     if (S.enemies.length) { S.msg = room.kind === "boss" ? "Big Tilly. The doors slam shut behind you." : "Something moves in the dark. Fight or move on."; if (room.kind === "boss") sfx("lock"); }
-    else if (S.coast && room.artifactPickup && !room.artifactPickup.claimed) S.msg = "Gas ahead. Press G for your mask. Find the visitor artifact and return to shore.";
+    else if (S.coast && room.artifactPickup && !room.artifactPickup.claimed) S.msg = room.gas ? "Gas ahead. Press G for your mask. Find the visitor artifact and return to shore." : "Find the visitor artifact and return to shore.";
     else if (room.explorationPickup && !room.explorationPickup.claimed) S.msg = "A maintenance pass lies here. Walk over it to take it.";
     else if (room.gates && Object.values(room.gates).some(Boolean)) S.msg = "The maintenance gate is locked. Find the pass in another room.";
     else S.msg = room.kind === "gate" ? "The gate. Walk back through it to get out." : "";
   }
 
   function start(o) {
-    const floor = genFloor();
+    const generated = o.coast && o.coastSeed !== undefined;
+    const floor = generated ? toDiveFloor(generateCoast({ seed: o.coastSeed })) : genFloor();
     const discovered = Array.isArray(o.discoveredRooms) ? new Set(o.discoveredRooms.slice(0, 12)) : new Set();
     const hasPass = o.maintenancePass === true;
-    const gate = floor.gate, from = floor.rooms[gate.from], to = floor.rooms[gate.to];
-    from.gates = { [gate.direction]: !hasPass }; to.gates = { [OPP[gate.direction]]: !hasPass };
-    if (floor.shortcut) {
-      const shortcut = floor.shortcut;
-      (floor.rooms[shortcut.from].gates ||= {})[shortcut.direction] = !hasPass;
-      (floor.rooms[shortcut.to].gates ||= {})[OPP[shortcut.direction]] = !hasPass;
+    const gate = floor.gate;
+    for (const edge of floor.passGates ?? [gate, floor.shortcut].filter(Boolean)) {
+      (floor.rooms[edge.from].gates ||= {})[edge.direction] = !hasPass;
+      (floor.rooms[edge.to].gates ||= {})[OPP[edge.direction]] = !hasPass;
     }
     if (!hasPass) floor.rooms[floor.passRoom].explorationPickup = { x: 240, y: 160, claimed: false };
-    if (o.coast) {
+    else if (generated) delete floor.rooms[floor.passRoom].explorationPickup;
+    if (o.coast && !generated) {
       floor.start.props = [{ x: 150, y: 220, w: 28, h: 28, name: "crate" }, { x: 396, y: 238, w: 18, h: 18, name: "barrel" }];
       const artifactRoom = floor.rooms[gate.to];
       artifactRoom.gas = true;
@@ -180,7 +182,7 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
     S = { floor, exploration: { hasPass, initiallyOwned: hasPass, gate, passRoom: floor.passRoom }, room: null, enemies: [], shots: [], parts: [], texts: [], shake: 0, stop: 0, paused: false, over: null, t: 0, tide: 0, tideStage: 0, msg: "", settings: { tide: 1, shake: 100, reducedMotion: false }, rngState: (o.seed ?? (o.night * 977 + 3)) >>> 0,
       p: { x: RW / 2, y: RH - 60, r: 8, fx: 0, fy: -1, hp: o.hearts, max: o.hearts, inv: 0, dash: 0, dashCd: 0, dodgeFrame: 0, attack: null, swingBuffer: 0, dashBuffer: 0, chargeFrames: 0, chargeTier: 0, charging: false, heavyBuffer: 0, heavyTier: 0, dx: 0, dy: 0, swing: 0, kx: 0, ky: 0, dmg: o.dmg },
       bag: Array(o.cols * o.rows).fill(null), cols: o.cols, rows: o.rows, fullWarn: 0 };
-    if (o.coast) S.coast = { maskOn: false, filter: 100, exposure: 0, inGas: false, artifactFound: false, artifactRoom: gate.to, hasUpgrade: o.coastUpgrade === true, upgradeUsed: false, signalFound: false, damageTimer: 0 };
+    if (o.coast) S.coast = { maskOn: false, filter: 100, exposure: 0, inGas: false, artifactFound: false, artifactRoom: floor.artifactRoom ?? gate.to, hasUpgrade: o.coastUpgrade === true, upgradeUsed: false, signalFound: false, damageTimer: 0 };
     enter(floor.start, null); S.msg = hasPass ? "Low tide. The maintenance gate is open. Explore the Fair." : "Low tide. Explore the Fair and find a way past the maintenance gate.";
     if (S.coast) S.msg = hasPass ? "Find the artifact past the open gate; G toggles mask. Return to shore." : "Find the maintenance pass, open the gate, recover the artifact, and return. G toggles mask.";
     return S;
@@ -290,15 +292,11 @@ export function createDiveSim(G, { onSound = () => {}, onEnd = () => {} } = {}) 
     const pickup = room.explorationPickup;
     if (pickup && !pickup.claimed && Math.hypot(p.x - pickup.x, p.y - pickup.y) < 18) {
       pickup.claimed = true; S.exploration.hasPass = true;
-      const gate = S.exploration.gate;
-      S.floor.rooms[gate.from].gates[gate.direction] = false;
-      S.floor.rooms[gate.to].gates[OPP[gate.direction]] = false;
-      if (S.floor.shortcut) {
-        const shortcut = S.floor.shortcut;
-        S.floor.rooms[shortcut.from].gates[shortcut.direction] = false;
-        S.floor.rooms[shortcut.to].gates[OPP[shortcut.direction]] = false;
+      for (const edge of S.floor.passGates ?? [S.exploration.gate, S.floor.shortcut].filter(Boolean)) {
+        S.floor.rooms[edge.from].gates[edge.direction] = false;
+        S.floor.rooms[edge.to].gates[OPP[edge.direction]] = false;
       }
-      S.msg = "Maintenance pass found. The gates are open; extract to keep the pass."; sfx("pick");
+      S.msg = S.floor.generated ? "Maintenance pass found. The gates are open." : "Maintenance pass found. The gates are open; extract to keep the pass."; sfx("pick");
     }
     if (p.attack) { const move = LIGHTS[p.attack.chain]; if (p.attack.frame > move.startup && p.attack.frame <= move.startup + move.active) swing(); }
     const go = (d) => { const n = S.floor.rooms[S.floor.key(room.x + STEP[d][0], room.y + STEP[d][1])]; if (n) enter(n, d); };
