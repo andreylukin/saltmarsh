@@ -1,58 +1,83 @@
-# Low Tide Holdings: design
+# Saltmarsh: game bible
 
-Version 0.1, 27 November 2026. A living document.
+Version 0.2, 30 November 2026. A living document. Draft for Andrey's review: nothing here is approved until he says so.
+
+This replaces version 0.1 (the funfair-and-shop design), kept at `docs/archive/design-v0.1-funfair.md`. The setting decisions come from the visual interview recorded in `docs/world-lore.md`, which stays the source for lore. The first playable slice is scoped in `docs/coastline-first-slice.md`. Milestones are in `docs/ROADMAP.md`.
+
+Working title: not decided. The repo is `saltmarsh`; the prototype calls itself *Low Tide Holdings*.
 
 ## Pitch
-Saltmarsh Bay, an English seaside town, 1979. Twelve summers ago something stopped on the seafront for one night and left. Nobody saw it. The old funfair, Neptune's Wonderland, has been wrong ever since: rides turn by themselves, the air bites, and the place is full of *trippings*, strange objects worth real money.
+1979. For five years, strange visitor fragments have been washing up on coastlines around the world, and a blue-green gas has come with them. Nobody saw the visitors arrive. The fragments can power technology, so buyers pay well and governments have not caught up.
 
-You run a small excavation company. By night you go into the Fair yourself. By day you run the business: the village, the market, your crew and your rival.
+You are a local coastal repairer who scavenges the fragments. Your coast is unique to you and it persists. You go out alone with a worn mask and basic tools, then come home to a small team who identify what you found, test it and build from it. Out there it is lonely and dangerous. At home it is a relief.
 
 ## Pillars
-1. **Two lives.** Night is real-time action in the Fair; day is a company to run in a village you walk around.
-2. **A world that remembers.** Villagers and crew remember what you did. The morning paper reports what actually happened.
-3. **The game owns the truth; Claude gives it a voice.** Code decides prices, damage, loot, loyalty and who is lying. Claude writes and speaks for people and the paper, from facts the game hands it.
-4. **Greed against safety, everywhere.** The tide, your bag, when to sell, how far to trust your crew.
-5. **A fixed world.** One town, one cast, one map, one calendar, one set of rules, so you can come back and know the place.
+1. **A place you learn.** One persistent coast, a hand-drawn map you fill in, tide-gated routes, and new access that makes you go back.
+2. **Out and back.** Going out is risk; coming home is relief and preparation. What you carry back is the tension.
+3. **Danger you can read.** Gas, creatures with habits, people you cannot always tell apart from the gas-maddened. Deaths are fair and recoverable.
+4. **Strange things drive progress.** Find a fragment, test it, combine it, build a device, reach somewhere new.
+5. **The game owns the truth.** Code decides outcomes, prices and who knows what. Written or generated text only gives voice to facts the game provides.
 
-## Exploration direction
-Prioritize a connected place the player learns over repeated shop-and-loot runs: blocked routes, discoveries, returning with new access, and meaningful shortcuts. Keep the town and its economy as supporting systems, not the primary measure of progress. Take inspiration from the exploration and backtracking structure of *Metroid*, without copying its characters, settings, art, or level designs. The current slice retains the existing overhead camera; a side-scrolling conversion is not implied.
-
-The first prototype has a stable Fair layout with a maintenance gate on the boss route and a pass on a separate branch. The player must carry the pass out safely to keep it for later dives; a previously secured pass is retained after defeat. Normal encounters can be bypassed, while boss encounters lock the room. This is a first key-and-route experiment, not yet a full ability-driven exploration campaign.
-
-## World
-- **The Visit:** whatever stopped on the seafront for one night. The town calls the visitors **the Daytrippers**.
-- **The Fair:** Neptune's Wonderland, the old funfair and pier. Only safe to enter at low tide.
-- **Trippings:** what the Daytrippers left behind. Everyone calls finds this.
-- **Gleaners:** people who go into the Fair.
-- **Spring tide:** the twice-monthly surge that reshuffles the Fair.
-- **Places:** the Corn Exchange (old grain hall, now the market), the Saltmarsh Gazette, the Drowned Gull (pub), the Institute (buys trippings for study), Cormorant Salvage Ltd. (the rival), your office.
-- **People so far:** Old Tom Pike (retired gleaner, usually right), Marge Doyle (Exchange floor, knows prices), Dr. Okafor (Institute), Vera Cormorant (rival owner, lies).
+## Platform and shape
+- Desktop browser only. No phone, tablet or app store. Keyboard and mouse first.
+- Fixed, turned, elevated camera with world-relative movement. Real-time action with dodging.
+- No WebAssembly planned unless profiling shows a need.
+- Early expeditions run about 10 to 20 minutes and grow longer later. The tide and gas create pressure without a strict timer.
+- First-release scope is one deep region of a few large connected areas, cliffs and sea caves. More regions are a later possibility, not a promise.
 
 ## Core loop
-Morning: the Gazette moves prices. Day: walk the village, trade, talk, sell to private buyers, upgrade. Night: one dive into the Fair; what you bring back goes to the warehouse. Sleep, and the next paper reports how you did.
+Take a job or choose a goal at home, prepare, go out, explore and recover something, come back, research it, sell it or keep it, build, and use what you built to reach a route that was closed before.
 
-## Systems in the prototype
-- **Dive:** connected rooms with optional ordinary fights, a locked boss encounter, chests, a 4-minute tide, a lifeboat (£15) or a walk out through the gate. Die and you keep only the top row of your bag.
-- **Bag puzzle:** a Rusty Key ruins the item to its right when you get home; a Backwards Shell "salts" its neighbours (+25% value).
-- **Corn Exchange:** each kind of tripping has a price that drifts toward a fair value that news changes, with daily noise, rival dumping and your own trades (selling pushes down, buying pushes up, with a buy/sell gap so flipping loses money).
-- **Gazette:** each day's event (from a fixed list) plus yesterday's movers, written up by Claude from those facts only.
-- **Tips:** each villager knows something about tomorrow's news, with a truth rate. Vera lies on purpose.
-- **Private buyers:** haggling. Their faces show whether your price is a steal or too high; you can talk an item up in plain words, and the game decides whether it worked.
+## Systems
+Status is taken from the docs and the code as read on 30 November 2026. It was not re-verified by playing.
 
-## Next
-1. **Your explorer crew.** Hire at the Drowned Gull. Each has a history, a skill and a want. They level up, lead their own digs or come into the Fair with you. Loyalty moves with pay against the rival's offers, credit in the paper, danger, and kept or broken promises. There are warning signs before anyone turns. When someone flips, they skim, sell your maps, poach crew, front-run your sales, or leave to found a rival company that remembers everything.
-2. **More intense, more unique, more real.** Ground it in 1979 Britain: power cuts, strikes, the Winter of Discontent, seaside towns emptying as families fly to Spain on package holidays. Let real-world pressures hit the town and the market.
-3. **Enemies with their own quirks.** Every creature should have a learnable habit or a weakness, not just more health.
-4. **Sometimes it's people, and you don't know.** Some figures in the Fair are rival gleaners, lost locals, or something wearing a person. You can't always tell. Hurting a person has consequences: the police, the paper, your reputation, your crew.
-5. **Later:** company shares on the Exchange, going public, buying out Cormorant.
+| System | Target | Status |
+| --- | --- | --- |
+| Coast and map | A generated coast per player that persists, assembled from hand-authored pieces. A hand-drawn map with player notes. | Fixed-layout slice only (`?coast`). No generation, no map. |
+| Tide | Predictable cycle that opens and closes routes. The main traversal challenge. | Old 4-minute dive countdown exists. To be redesigned. |
+| Gas and mask | Persistent and arriving gas, some with warning. A full-face mask put on by hand; a canister drains slowly in clean air and faster in gas. Long exposure can leave lasting changes. | Mask and filter percentage exist in the slice. No arrival warnings, no lasting changes. |
+| Combat | Fast action with dodge. Some fights cannot be avoided. Artifact devices matter over time. | Attack, heavy attack and dodge exist from the funfair prototype. |
+| Creatures | Each has a learnable habit or weakness. | A few funfair enemies exist. Coast creatures not started. |
+| Defeat and recovery | A safe pocket protects its contents. Other belongings stay where you fell and others can take them first. | Not built. Numbers undecided. |
+| Fragments and devices | Handcrafted fragment families with per-player combinations. A catalog. Devices give traversal, protection, weapons and nonlethal tools. Some fragments are dangerous to carry. | One fragment and one device (the signal key) in the slice. |
+| Home base | A research table, a team of two or three, a dockside market with competing buyers. | Menus only: research, sell, build. No named people. |
+| People | Rival crews, locals, strangers. Exposed people can be put down and carried to clean air. The community learns when you harm them. | Not started. |
+| Saves | Versioned, migrated, never silently lost. | Done for the old game, with migration and failure tests. |
+| Claude voice | Optional, bring your own key. See below. | Funfair-era calls exist through a Worker. Not on the new model. |
 
-## What Claude does
-Plays villagers, crew and the rival; writes the Gazette and rumours; turns a player's sales pitch into a tactic the game can score. It never decides outcomes, never invents prices or events, and its text is always shown as plain text.
+## Places
+- **Home:** the team house. Research, building, rest.
+- **Dockside market:** where buyers compete for finds.
+- **The coast:** the player's persistent region.
+- **The Fair:** Neptune's Wonderland, the old funfair, as one location deep in the coast, not the opening. See open questions for its timeline.
 
-## Tech
-The prototype is plain JavaScript and canvas with no build step. Inside claude.ai it calls Claude through the artifact runtime (`claude.use("sample")`) on the player's own account; anywhere else it falls back to written lines. A standalone release needs a small server that holds the Anthropic API key and calls the model for the page.
+## People
+Two or three close collaborators work from the home base. Their personal tensions are affected by what you do and bring home. Expeditions are solo. Buyers, rival crews, locals and strangers appear in the field and at the market. Nobody is defined yet. Names from the old prototype (Tom Pike, Marge Doyle, Dr. Okafor, Vera Cormorant) can be reused if they fit, but nothing is committed.
 
-## Inspiration and rights
-- *Roadside Picnic* (Strugatsky brothers, 1972) for the idea of a zone left behind by visitors and the people who scavenge it. The book is under copyright (to about 2082 in Europe, about 2067 in the US): use none of its title, names, characters, artifacts or text.
-- *Moonlighter* and its sequel for the dungeon-by-night, shop-by-day loop.
-- *S.T.A.L.K.E.R.* is a trademark; don't use the name.
+## Retired from the core loop
+These belong to the old design. The code stays in the tree until the audit in issue M0-08 decides, one system at a time, whether to keep, shrink or cut: the Corn Exchange price simulation, the Gazette, the walkable village square, the real-time shop with customers, private-buyer haggling, and the bag puzzle. The funfair dive rooms are not retired; they become the basis for the Fair location.
+
+## Claude and bring-your-own-key
+- The whole game must be playable and complete with no key and no network. Authored text is the real game.
+- A player may paste their own key. It stays in their browser. We never ship or hold a key, and no key goes in the repo or the build.
+- Claude only gives voice to facts the game hands it. It never changes game state, never invents prices, events or outcomes, and its output is shown as plain text.
+- Every Claude feature has an authored fallback for when the key is missing, wrong, rate-limited or refused.
+- First candidates: buyers' lines, team chatter, field notes. Chosen later in the roadmap, after the core loop works.
+
+## Rights
+- Original world only. *Roadside Picnic* inspired the idea and is under copyright: use none of its title, names, characters, artifacts or text. Do not use the S.T.A.L.K.E.R. name.
+- Take structural ideas from exploration games, such as backtracking and gated routes, without copying anyone's characters, settings, art or level designs.
+- Art is provisional until its source, license, technical checks and in-game review are recorded. The adult explorer model is not approved.
+
+## Open questions
+Each needs a decision from Andrey before the work that depends on it.
+1. Title.
+2. The first job, who gives it, and the player character's identity.
+3. The team: names, roles, relationships.
+4. The first region: size, landmarks, and how the next area opens.
+5. The first fragment families, hazards and combinations. Buyer personalities and prices.
+6. Defeat and recovery: safe-pocket size, what others can take, how long things stay.
+7. Gas: how arrivals are signalled and timed.
+8. How news of harming an exposed person travels, and what follows.
+9. **The Fair's timeline.** The old design says the funfair went wrong "twelve summers ago" (1967). The new lore says the visitors and gas began about 1974. Proposal: the Fair is a closed seaside pier fairground that visitor activity reached after 1974. This needs your sign-off before any Fair writing.
+10. Gamepad support: wanted, or later?
