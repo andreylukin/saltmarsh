@@ -16,13 +16,16 @@
     "test:visual": "node tests/enemy-visual.mjs && node tests/cup-hazard.mjs && node tests/tide-visual.mjs && node tests/fair-props.mjs && node tests/fair-props-mature.mjs && node tests/fairground-atmosphere.mjs && node tests/contact-shadows.mjs && node tests/lookdev-lettering.mjs && node tests/combat-effects.mjs && node tests/tide-clock.mjs && node tests/dive-hud.mjs && node tests/fair-audio.mjs && node tests/shop-scene.mjs && node tests/shop-presentation.mjs && node tests/lookdev.mjs && node tests/lookdev-framing.mjs && node tests/coast-perspective.mjs && node tests/fullscreen.mjs",
     "smoke": "node tests/smoke.cjs",
     "test:worker": "npm run build && node tests/worker.mjs",
-    "test:production": "npm run test:assets && npm run test:animation && npm run test:character && npm run test:tom && npm run test:sim && npm run test:input && npm run test:visual && npm run smoke && npm run test:worker",
-    "deploy": "npm run build && wrangler deploy"
+    "test:production": "npm run test:coast-kit && npm run test:assets && npm run test:animation && npm run test:character && npm run test:tom && npm run test:sim && npm run test:input && npm run test:visual && npm run smoke && npm run test:worker",
+    "deploy": "npm run build && wrangler deploy",
+    "assets:coast-kit": "node scripts/coast-kit.mjs",
+    "test:coast-kit": "node tests/coast-kit.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
+    "gltf-validator": "2.0.0-dev.3.10",
     "meshoptimizer": "1.3.0",
     "playwright": "1.63.0",
     "vite": "8.3.8",

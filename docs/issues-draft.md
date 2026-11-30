@@ -39,8 +39,8 @@ Compare the current candidates (standard character, adult oilskin, experimental 
 **M1-3. Gas, rendered.** Owns: `prototype/coast-visual.js`, new tests.
 The iridescent blue-green gas as a visible, readable effect that is not fog, within the M0-6 budget, with a reduced-motion version. Done when the owner reviews it in the running game.
 
-**M1-4. Coastal kit.** Owns: new files under `public/models/coast/`, `docs/asset-licenses.md`.
-Cliff, rock, pier and shore pieces from the free shortlist in `docs/parallel-production-plan.md` (Poly Haven, Quaternius), each with recorded license and size, optimized with the existing glTF tooling. Build one reference scene from them.
+**M1-4. Coastal kit.** Provisional, pending owner review at the gameplay camera.
+The [coastal kit](coast-kit.md) records the original generated cliff, rock, jetty and shore pieces, their credits and sizes, and the reference scene.
 
 **M1-5. Mask on, mask off.** (Baked into the sprite sets: re-bake each facing.) Owns: `prototype/player-animation.js`, `prototype/adult-player-animation.js`, tests.
 The quick manual mask action while moving, with animation and a visible state. Done when it works in both walking and dodging.
