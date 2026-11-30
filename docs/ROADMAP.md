@@ -12,6 +12,7 @@ No dates. Each milestone ends in something the owner can play, and the **exit te
 - **The owner merges.** Agents never merge or deploy.
 - **Art is a gate, not a task.** Every asset records source and license, passes technical checks, and is reviewed in the running game at the real camera. Unreviewed art stays "provisional". AI-generated art is allowed, with its tool, prompt, date and usage terms recorded like any other source.
 - **Saves never break.** Any change to saved data ships with a migration and a regression test.
+- **Gates for every PR:** `npm run smoke` and `npm run test:worker`, plus the focused tests for the area. The full `npm run test:production` before a milestone closes. Deploys need the owner's yes each time.
 - **Playtest cadence:** the owner plays each milestone's preview build and writes down what felt bad. That list becomes the next batch of issues.
 
 ## M0: Foundation
@@ -51,7 +52,7 @@ Prove the game is fun before building generation.
 - Save, reload and migrate.
 - A first combat roster where each creature has a learnable habit.
 
-**Exit test:** a new player completes the loop with no help from you, and you want to do a second expedition.
+**Exit test:** a new player completes the loop with no help from you, and you want to do a second expedition. The issues for this milestone are M2-1 to M2-10 in `docs/issues-draft.md`. A short playtest note (what was fun, what was confusing, what to cut) is written after it.
 
 ## M3: Unique coasts
 
