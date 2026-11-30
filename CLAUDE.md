@@ -4,7 +4,7 @@ Read `docs/design.md` first, then `docs/world-lore.md`. The game is a coastal ex
 
 ## Rules
 - The game decides every outcome: prices, damage, loot, loyalty, who lies. Claude, if used at all, only gives characters a voice, from facts the game hands it. Model output never changes game state directly, and it is always shown as plain text (`textContent`), never as markup.
-- Never ship or commit an API key. Players bring their own key (BYOK): it stays in their browser and goes only to the model provider. The game must be fully playable with no key, so every Claude feature needs a written fallback for when it is missing, wrong or refused. (BYOK is being built: `docs/issues-draft.md` M0-2. Until then the Worker route in `worker/` still holds the key.)
+- Never ship or commit an API key. Players bring their own key (BYOK): it stays in their browser and goes only to the model provider. The game must be fully playable with no key, so every Claude feature needs a written fallback for when it is missing, wrong or refused. (BYOK is being built: `docs/issues-draft.md` M0-2 and M0-11. Until then the Worker route in `worker/` still holds the key.)
 - Original world only. *Roadside Picnic* inspired the idea and is under copyright: never use its title, names, characters, artifacts or text. Don't use the S.T.A.L.K.E.R. name.
 - Keep in-game text short. The player dislikes walls of text.
 - 1979 voice, grounded and restrained. Currency is an open decision (`docs/design.md`).

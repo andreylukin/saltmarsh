@@ -76,6 +76,28 @@ A fixed-layout coastal expedition, reachable at `?coast&lookdev&adult`, with:
 
 Not built: per-player coast generation, the hand-drawn map, gas and filters as a real system, the tide, team characters, rival crews, the artifact catalog and combinations. The art is provisional and the character is not approved.
 
+## Systems
+
+Targets come from `world-lore.md` and `coastline-first-slice.md`. Status was read from the docs and code on 30 November 2026 and the coast slice was opened once to confirm it runs; it was not played through. Folded in from draft PR #1.
+
+| System | Target | Status |
+| --- | --- | --- |
+| Coast and map | A generated coast per player that persists, assembled from hand-authored pieces. A hand-drawn map with the player's notes. | Fixed-layout slice only (`?coast`). No generation, no map. |
+| Tide | A predictable cycle that opens and closes routes. The main traversal challenge. | The old 4-minute dive countdown exists. To be redesigned. |
+| Gas and mask | Persistent and arriving gas, some with warning. A full-face mask put on by hand. A canister drains slowly in clean air and faster in gas. Long exposure can leave lasting changes. | Mask toggle and a filter percentage exist in the slice (seen in the HUD). Whether the filter drains was not checked. No arrival warnings and no lasting changes. |
+| Combat | Fast action with dodge. Some fights cannot be avoided. Artifact devices matter over time. | Attack, heavy attack and dodge exist from the funfair prototype. |
+| Creatures | Each has a learnable habit or weakness. | A few funfair enemies exist. Coast creatures not started. |
+| Defeat and recovery | A safe pocket protects its contents. Other belongings stay where you fell and others can take them first. | Not built. Numbers undecided. |
+| Fragments and devices | Handcrafted fragment families with per-player combinations. A catalog. Devices give traversal, protection, weapons and non-lethal tools. Some fragments are dangerous to carry. | One fragment and one device (the signal key) in the slice. |
+| Home base | A research table, a team of three, a dockside market with competing buyers. | Menus only: research, sell, build. No named people. |
+| People | Rival crews, locals, strangers. Exposed people can be put down and carried to clean air. The community learns when you harm them. | Not started. |
+| Saves | Versioned, migrated, never silently lost. | Done for the old game, with migration and failure tests. |
+| Claude voice | Optional, bring your own key. | Funfair-era calls through a Worker. Not on the new model. |
+
+## Retired from the core loop
+
+These belong to the old design. The code stays in the tree until the audit in issue M0-9 decides, one system at a time, whether to keep, shrink or cut it: the Corn Exchange price simulation, the Gazette, the walkable village square, the real-time shop with customers, private-buyer haggling, the bag puzzle, the character creator and Old Tom's choices. The funfair dive rooms are not retired. They are the basis for the funfair location.
+
 ## Open decisions
 
 Each needs the owner. Do not build on a guess.
@@ -87,8 +109,11 @@ Each needs the owner. Do not build on a guess.
 5. The first coast's size and landmarks, and how travel between areas unlocks.
 6. The first artifact families, hazards and combinations.
 7. Where Claude is used under BYOK, if at all, and the cost warning shown to the player.
-8. Which funfair content survives.
-9. Browser and hardware targets. These are measured, not guessed (see M0).
+8. Which funfair content survives, and its timeline. The old design says the funfair went wrong "twelve summers ago" (1967). The lore says the visitors and gas began about 1974. Proposal from draft PR #1: the Fair is a closed seaside pier fairground that visitor activity reached after 1974. Needs your sign-off before any funfair writing.
+9. The first job, who gives it, and the first expedition's person you meet (the lore says a job to repair or retrieve equipment from someone the player knows).
+10. How news travels when you harm an exposed person, and what follows.
+11. Gamepad support: wanted, or later?
+12. Browser and hardware targets. These are measured, not guessed (see M0).
 
 ## Tech
 
