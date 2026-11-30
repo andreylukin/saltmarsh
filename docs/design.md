@@ -30,6 +30,7 @@ Tone: grounded, dark, mysterious, lonely and contemplative between dangerous mom
 
 Sources: `world-lore.md`, `coastline-first-slice.md` and the owner's answers on 30 November 2026.
 
+- **Generation:** screen-sized rooms on a grid, with areas built as clusters of rooms and a few larger set pieces. Both layout and content differ between coasts, and the rules stay the same. The generated layout is saved with the game. Plan: `docs/generation.md`.
 - **Platform:** desktop browser only. No phones or tablets, no native or console build. Direct web link.
 - **Camera:** fixed, turned, elevated view with world-relative movement.
 - **Spine:** the coastal expedition loop: prepare, explore, recover an artifact, return, research or sell, build, revisit.
@@ -100,3 +101,4 @@ Plain JavaScript modules, Three.js, built with Vite and served by a Cloudflare W
 - **30 Nov 2026:** a fictional British coast, pounds. A fixed protagonist, motivated by plain trade. Three team members: researcher, builder, contact.
 - **30 Nov 2026:** people are pre-rendered directional sprites. Stylized grounded environment confirmed. Bigger character and smaller HUD. AI-generated art is allowed, with provenance recorded.
 - Still to decide: the remaining open decisions above.
+- **30 Nov 2026:** coast generation uses screen-sized rooms in clusters, varies both layout and content per player, and saves the layout. No fallback planning yet.

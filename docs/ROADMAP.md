@@ -55,6 +55,8 @@ Prove the game is fun before building generation.
 
 ## M3: Unique coasts
 
+Plan and draft issues (M3-1 to M3-7): `docs/generation.md`. The spike can start before M2 on abstract gates.
+
 - A versioned generation and save contract: what is generated, what is hand-authored, and how a generator update treats existing saves.
 - Seeded generation assembled from authored landmark and cave kits. Prove one region before adding more.
 - An automated seed sweep: reproducible, every objective reachable, a safe route home, and enough variety to tell coasts apart.
