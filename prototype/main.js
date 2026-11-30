@@ -4,11 +4,17 @@ import { createFairAudio } from "./fair-audio.js";
 import { createTideClock } from "./tide-clock.js";
 import { createDiveHud } from "./dive-hud.js";
 import { normalizeCharacter } from "./character.js";
+import { DEFAULT_COAST_SEED } from "./coast-gen.js";
 import { createCoastHouse } from "./coast-house.js";
 // Low Tide Holdings: morning paper, the village by day, the Fair by night. Save data, pop-ups and sound live here.
 (function () {
   const G = window.GAME, R = G.RULES, W = window.WORLD;
-  const coastMode = new URLSearchParams(location.search).has("coast");
+  const flags = new URLSearchParams(location.search);
+  const coastMode = flags.has("coast");
+  const generatedCoast = coastMode && flags.has("gen");
+  const seedParam = flags.get("seed");
+  const parsedSeed = seedParam && /^-?\d+$/.test(seedParam) ? Number(seedParam) : NaN;
+  const coastSeed = Number.isSafeInteger(parsedSeed) ? parsedSeed : DEFAULT_COAST_SEED;
   const $ = (id) => document.getElementById(id);
   const fullscreen = $("fullscreen");
   if (document.fullscreenEnabled) {
@@ -220,7 +226,7 @@ import { createCoastHouse } from "./coast-house.js";
     leaveHouse();
     window.VILLAGE.stop(); show("dive"); purse();
     if (ac) { fairAudio = createFairAudio(ac); fairAudio.setMuted(meta.muted); }
-    window.DIVE.start({ coast: coastMode, coastUpgrade: meta.coastUpgrade === true, character: normalizeCharacter(meta.character), maintenancePass: meta.maintenancePass === true, discoveredRooms: meta.discoveredRooms, night: meta.day, hearts: R.hearts + meta.up.coat, dmg: 1 + meta.up.hook, cols: R.bagCols, rows: R.bagRows + meta.up.bag, onHud: hud, onEnd: results, onBag: bagScreen, onLifeboat: lifeboat });
+    window.DIVE.start({ coast: coastMode, coastSeed: generatedCoast ? coastSeed : undefined, coastUpgrade: !generatedCoast && meta.coastUpgrade === true, character: normalizeCharacter(meta.character), maintenancePass: !generatedCoast && meta.maintenancePass === true, discoveredRooms: generatedCoast ? undefined : meta.discoveredRooms, night: meta.day, hearts: R.hearts + meta.up.coat, dmg: 1 + meta.up.hook, cols: R.bagCols, rows: R.bagRows + meta.up.bag, onHud: hud, onEnd: results, onBag: bagScreen, onLifeboat: lifeboat });
   }
   function coastHouse() {
     closeModal(); show("village"); purse();
@@ -240,19 +246,20 @@ import { createCoastHouse } from "./coast-house.js";
     const fragments = Number.isSafeInteger(meta.coastFragments) && meta.coastFragments > 0 ? meta.coastFragments : 0;
     const card = el("div", null, "card");
     card.append(el("h2", station === "research" ? "RESEARCH TABLE" : station === "market" ? "DOCKSIDE BUYER" : "THE TEAM HOUSE"), el("p", `Visitor fragments: ${fragments} · Funds: £${meta.money}`));
-    if (meta.coastSignalSecured) card.append(el("p", "The signal fragment is safe. The team has a new mystery to study."));
+    if (generatedCoast) card.append(el("p", "Bring a fragment back to sell at the dock."));
+    else if (meta.coastSignalSecured) card.append(el("p", "The signal fragment is safe. The team has a new mystery to study."));
     else if (meta.coastUpgrade) card.append(el("p", "The signal key is ready. Return to the relay and open its east service door."));
     else if (meta.coastResearch) card.append(el("p", "The team has cataloged the fragment and designed a signal key for the relay's east service door."));
     else card.append(el("p", "Bring a visitor fragment home. The team can study it, or you can sell it to a dockside buyer."));
 
-    if (station !== "market" && fragments > 0 && !meta.coastResearch) card.append(button("Research a fragment", "btn", () => { meta.coastFragments = fragments - 1; meta.coastResearch = true; save(); coastHouseMenu(station); }));
+    if (!generatedCoast && station !== "market" && fragments > 0 && !meta.coastResearch) card.append(button("Research a fragment", "btn", () => { meta.coastFragments = fragments - 1; meta.coastResearch = true; save(); coastHouseMenu(station); }));
     if (station !== "research" && fragments > 0) {
       card.append(el("p", "Dockside offers", "dim"));
       for (const [buyer, price] of [["Local trader", 30], ["Equipment buyer", 40]]) {
         card.append(button(`Sell one to ${buyer} · £${price}`, "btn ghost", () => { meta.coastFragments = fragments - 1; meta.money += price; save(); coastHouseMenu(station); }));
       }
     }
-    if (station !== "market" && meta.coastResearch && !meta.coastUpgrade) {
+    if (!generatedCoast && station !== "market" && meta.coastResearch && !meta.coastUpgrade) {
       const build = button("Build signal key · £20", "btn", () => { if (meta.money < 20) return; meta.money -= 20; meta.coastUpgrade = true; save(); coastHouseMenu(station); });
       build.disabled = meta.money < 20; card.append(build);
     }
@@ -271,7 +278,7 @@ import { createCoastHouse } from "./coast-house.js";
       maskButton.textContent = `Mask ${coast.maskOn ? "ON" : "OFF"} · filter ${Math.ceil(coast.filter)}%`;
       maskButton.setAttribute("aria-pressed", String(coast.maskOn));
       const warning = coast.inGas ? (coast.maskOn && coast.filter > 0 ? "Gas: protected · " : "GAS: EXPOSED · ") : "";
-      const objective = coast.signalFound ? "Signal fragment found: return to shore" : meta.coastUpgrade === true ? (coast.upgradeUsed ? "Find the signal fragment" : "Use the signal key at the relay") : coast.artifactFound ? "Artifact found: return to shore" : S.exploration.hasPass ? "Find the artifact beyond the gate" : "Find the maintenance pass";
+      const objective = coast.signalFound ? "Signal fragment found: return to shore" : coast.hasUpgrade ? (coast.upgradeUsed ? "Find the signal fragment" : "Use the signal key at the relay") : coast.artifactFound ? "Artifact found: return to shore" : S.exploration.hasPass ? "Find the artifact beyond the gate" : "Find the maintenance pass";
       coastStatus.textContent = `${warning}${objective}`;
     }
   }
@@ -339,8 +346,8 @@ import { createCoastHouse } from "./coast-house.js";
       meta.coastFragments = (Number.isSafeInteger(meta.coastFragments) && meta.coastFragments >= 0 ? meta.coastFragments : 0) + 1;
     }
     if (res.coast?.signalRecovered) meta.coastSignalSecured = true;
-    if (Array.isArray(res.discoveredRooms)) meta.discoveredRooms = res.discoveredRooms;
-    const newPass = res.exploration?.maintenancePass === true && meta.maintenancePass !== true;
+    if (!generatedCoast && Array.isArray(res.discoveredRooms)) meta.discoveredRooms = res.discoveredRooms;
+    const newPass = !generatedCoast && res.exploration?.maintenancePass === true && meta.maintenancePass !== true;
     if (newPass) meta.maintenancePass = true;
     meta.stock.push(...found);
     const usedVoucher = kind === "lifeboat" && meta.tomVoucher === "available";

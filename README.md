@@ -13,6 +13,8 @@ To try the adult character with the experimental dodge, use `?lookdev&adult` and
 
 For the desktop coastal slice, open `?coast&lookdev&adult` and choose **Visit team house**. Begin an expedition, find the maintenance pass and an artifact, then return to the shore exit. At the house you can research or sell the find; research and build the signal key to open a new area on a later expedition. Press G to put the mask on or take it off. This is an early fixed-layout prototype: the house and market are menus, and the adult oilskin and mask remain experimental. The player uses directional sprites in the 3D coast. Add `&mesh` to compare the 3D player at the same camera.
 
+For a generated expedition, open `?coast&gen&seed=123` and choose **Play coastal expedition**. Omit `seed` to use 980. The maintenance pass opens the blockout gates, and each expedition rebuilds the coast from the URL seed. Run `npm run coast:map -- 123` for a text map.
+
 The Fair has a stable layout. Find the maintenance pass on a side path to open the locked routes, then leave safely to keep the pass for future dives. The map remembers visited rooms even after defeat.
 
 Claude-voiced characters and the Claude-written Gazette use the server when configured; otherwise the game uses written lines.

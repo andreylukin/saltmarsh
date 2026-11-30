@@ -308,12 +308,14 @@ if (!new URLSearchParams(location.search).has("2d")) {
       hud.globalAlpha = 1;
       // Draw known passages separately from rooms: neighboring squares do not
       // necessarily share a doorway, especially after a shortcut is opened.
-      hud.fillStyle = "#101927e6"; hud.fillRect(409, 10, 53, 49);
+      const mapWidth = S.floor.width ?? 4, mapHeight = S.floor.height ?? 3;
+      const mapX = 458 - mapWidth * 11;
+      hud.fillStyle = "#101927e6"; hud.fillRect(mapX - 5, 10, mapWidth * 11 + 9, mapHeight * 11 + 16);
       hud.font = '600 6px "Barlow Condensed", sans-serif'; hud.textAlign = "left";
-      hud.fillStyle = "#d2c7b1"; hud.fillText(S.coast ? "COAST MAP" : "FAIR MAP", 414, 17);
+      hud.fillStyle = "#d2c7b1"; hud.fillText(S.coast ? "COAST MAP" : "FAIR MAP", mapX, 17);
       const steps = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
       for (const r of Object.values(S.floor.rooms)) if (r.seen) {
-        const x = 414 + r.x * 11, y = 22 + r.y * 11;
+        const x = mapX + r.x * 11, y = 22 + r.y * 11;
         for (const side of Object.keys(r.doors)) {
           hud.fillStyle = r.gates?.[side] ? "#d8b773" : "#88919a";
           if (side === "n" || side === "s") hud.fillRect(x + 3, side === "n" ? y - 2 : y + 9, 3, 2);
@@ -326,7 +328,7 @@ if (!new URLSearchParams(location.search).has("2d")) {
           return S.floor.rooms[S.floor.key(r.x + step[0], r.y + step[1])]?.seen;
         })) continue;
         hud.fillStyle = r === S.room ? "#ffd23f" : r.seen ? "#b7b1aa" : "#4a5360";
-        const x = 414 + r.x * 11, y = 22 + r.y * 11;
+        const x = mapX + r.x * 11, y = 22 + r.y * 11;
         hud.fillRect(x, y, 9, 9);
         if (r.seen) for (const [side, blocked] of Object.entries(r.gates || {})) if (blocked) {
           hud.fillStyle = "#d8b773";
