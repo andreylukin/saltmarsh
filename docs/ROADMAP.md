@@ -10,7 +10,7 @@ No dates. Each milestone ends in something the owner can play, and the **exit te
 - **One branch and PR per issue**, built by a coding agent in its own worktree. The agent runs the tests, and the PR says what was and was not verified.
 - **Parallel only when files don't overlap.** Shared files (`prototype/main.js`, `package.json`, save code) are serialized.
 - **The owner merges.** Agents never merge or deploy.
-- **Art is a gate, not a task.** Every asset records source and license, passes technical checks, and is reviewed in the running game at the real camera. Unreviewed art stays "provisional".
+- **Art is a gate, not a task.** Every asset records source and license, passes technical checks, and is reviewed in the running game at the real camera. Unreviewed art stays "provisional". AI-generated art is allowed, with its tool, prompt, date and usage terms recorded like any other source.
 - **Saves never break.** Any change to saved data ships with a migration and a regression test.
 - **Playtest cadence:** the owner plays each milestone's preview build and writes down what felt bad. That list becomes the next batch of issues.
 

@@ -23,7 +23,7 @@ Move `art/` (319 MB) out of normal git: Git LFS or an asset bucket. Write down h
 Measure first load, bytes transferred, time to interactive, and frame time in the coast scene on a typical laptop profile. Report what the 45 MB `public/experimental` folder costs. Propose budgets. Done when the numbers and method are in the doc.
 
 **M0-7. Asset license audit.** Owns: `docs/asset-licenses.md`.
-A table of every asset under `public/` and `art/`: file, source, license, whether redistribution in a web build is allowed, status (cleared, unclear, remove). Read the existing license files. Don't clear anything that can't be traced to a source.
+A table of every asset under `public/` and `art/`: file, source, license, whether redistribution in a web build is allowed, status (cleared, unclear, remove). Read the existing license files. Don't clear anything that can't be traced to a source. Generated assets (the deck texture, concepts) get rows too: tool, prompt, date and the tool's usage terms. Check those terms allow shipping.
 
 **M0-8. Save and storage audit.** Owns: `docs/saves.md`.
 List every localStorage key, its version, its migration and its test. Flag gaps (the production queue already names malformed-but-valid saves and cross-tab changes). Docs only.
