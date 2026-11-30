@@ -20,9 +20,7 @@ Claude-voiced characters and the Claude-written Gazette use the server when conf
 Controls: WASD or arrows to walk, E or click to visit someone. In the Fair: tap J or click to swing, hold and release to charge a heavy attack, Space to dash, Tab for your bag, Q to signal the lifeboat. M mutes. The Controls button offers remapping, presets, tide speed, motion and aiming options.
 
 ## Status
-Round 1 prototype: village square, Corn Exchange with moving prices, the morning Gazette, four villagers with tips, private buyers who haggle, upgrades, and the night dive.
-
-Next: your explorer crew (hiring, levels, loyalty, betrayal). See `docs/design.md`.
+The game is now a coastal expedition game (see `docs/design.md`); the village, Corn Exchange and Gazette from the first prototype belong to the archived funfair design. Today the coast is a fixed-layout early prototype behind `?coast`. Plan and milestones: `docs/ROADMAP.md`.
 
 ## Deploy
 https://saltmarsh.app, behind Google sign-in via Cloudflare Access: see `docs/deploy.md`.
